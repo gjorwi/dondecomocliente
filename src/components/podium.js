@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChefHat, Loader2, Sparkles, Star, Trophy } from "lucide-react";
@@ -37,8 +38,7 @@ const EMOJI_STYLES = {
   3: "text-[24px] sm:text-[30px]",
 };
 
-function AudienceSilhouette({ mirrored = false }) {
-  return (
+function AudienceSilhouette({ mirrored = false }) {  return (
     <svg
       viewBox="0 0 240 140"
       aria-hidden="true"
@@ -179,12 +179,46 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
   );
 }
 
+function useMonthCountdown() {
+  const [now, setNow] = useState(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timeout = setTimeout(update, 0);
+    const interval = setInterval(update, 60000);
+    return () => {
+      clearTimeout(timeout);
+      clearInterval(interval);
+    };
+  }, []);
+
+  if (!now) return null;
+
+  const caracas = new Date(now - 4 * 60 * 60 * 1000);
+  const year = caracas.getUTCFullYear();
+  const month = caracas.getUTCMonth();
+  const deadline = Date.UTC(year, month + 1, 1, 4, 0, 0, 0);
+  const remaining = Math.max(0, deadline - now);
+  const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+  const hours = Math.floor(
+    (remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000),
+  );
+  const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+  const monthLabel = new Intl.DateTimeFormat("es-VE", {
+    month: "long",
+    timeZone: "America/Caracas",
+  }).format(new Date(now));
+
+  return { days, hours, minutes, monthLabel, ended: remaining <= 0 };
+}
+
 export function TopThreePodium({
   entries = [],
   loading = false,
   categoryLabel = "",
   categoryImage,
 }) {
+  const countdown = useMonthCountdown();
   const byPosition = new Map(
     entries.map((entry, index) => [entry.position || index + 1, entry]),
   );
@@ -226,7 +260,7 @@ export function TopThreePodium({
       <AudienceSilhouette mirrored />
 
       <div className="relative z-10 mx-auto max-w-lg">
-        <p className="mb-4 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a5a00]">
+        <p className="mb-1 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a5a00]">
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
           Podio de {categoryLabel || "categorías"}
           {loading ? (
@@ -236,6 +270,16 @@ export function TopThreePodium({
             />
           ) : null}
         </p>
+
+        {countdown ? (
+          <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
+            {countdown.ended
+              ? `El ganador y top 3 de ${countdown.monthLabel} ya están definidos.`
+              : `El ganador y top 3 de ${countdown.monthLabel} se definen en ${countdown.days}d ${countdown.hours}h ${countdown.minutes}m.`}
+          </p>
+        ) : (
+          <div className="mb-4 h-4" />
+        )}
 
         <ol
           className="grid grid-cols-3 items-end gap-2 sm:gap-3"

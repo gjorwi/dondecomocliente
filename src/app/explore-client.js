@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Store } from "lucide-react";
+import { ArrowRight, Gift, ScanLine, Sparkles, Star, Store } from "lucide-react";
 import {
   BusinessCard,
   CardGrid,
@@ -24,6 +24,29 @@ import {
   usePromotions,
   useRanking,
 } from "@/lib/hooks";
+
+const ratingSteps = [
+  {
+    icon: ScanLine,
+    title: "Escanea el QR",
+    text: "Confirma tu visita en el local con el QR y tu ubicación.",
+  },
+  {
+    icon: Star,
+    title: "Puntúa tus platos",
+    text: "Asigna de 1 a 5 estrellas a cada plato que pruebes.",
+  },
+  {
+    icon: Sparkles,
+    title: "Suma puntos",
+    text: "Gana puntos por votar y por descubrir nuevos locales.",
+  },
+  {
+    icon: Gift,
+    title: "Canjea beneficios",
+    text: "Cambia tus puntos por cupones en tus locales favoritos.",
+  },
+];
 
 export default function ExploreClient() {
   const router = useRouter();
@@ -83,6 +106,10 @@ export default function ExploreClient() {
             <h1 className="mt-3 whitespace-nowrap font-display text-[clamp(20px,7.2vw,52px)] leading-[1.02] tracking-[-0.045em]">
               ¿Qué se te antoja hoy?
             </h1>
+            <p className="mt-2 max-w-xl text-xs leading-5 text-white/80 sm:text-sm">
+              Descubre dónde comer en Coro, compara los platos mejor puntuados y
+              comparte tu voto para ayudar a otros a elegir.
+            </p>
           </div>
           {categoriesLoading ? (
             <CategoryChipsSkeleton className="mt-5" />
@@ -127,6 +154,27 @@ export default function ExploreClient() {
         action={activeCategoryId ? "Ver todos" : undefined}
         href={activeCategoryId ? `/categoria/${activeCategoryId}` : undefined}
       />
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {ratingSteps.map(({ icon: Icon, title, text }, index) => (
+          <div
+            key={title}
+            className="flex items-start gap-3 rounded-[20px] border border-line/60 bg-white/70 p-3 shadow-sm"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-accent">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+                Paso {index + 1}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink">{title}</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-muted">{text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {categoriesLoading ? (
         <div>
           <CategoryChipsSkeleton light />

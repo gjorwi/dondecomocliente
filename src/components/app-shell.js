@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -38,6 +39,10 @@ export function AppShell({ children }) {
   const { user } = useClientAuth();
   const points = user?.points ?? 0;
   const scanActive = isActive(pathname, "/escanear");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   const renderTab = ({ href, label, icon: Icon }) => {
     const active = isActive(pathname, href);

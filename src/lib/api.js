@@ -55,11 +55,11 @@ export function getDeviceId() {
   }
 }
 
-export async function submitRating(productId, score, visitId) {
+export async function submitRating(productId, score, visitId, comment = "") {
   const deviceId = getDeviceId();
   return apiFetch("/ratings", {
     method: "POST",
-    body: JSON.stringify({ productId, deviceId, score, visitId }),
+    body: JSON.stringify({ productId, deviceId, score, visitId, comment }),
   });
 }
 

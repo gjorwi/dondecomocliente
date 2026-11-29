@@ -402,13 +402,18 @@ export default function CouponsClient() {
               {coupons.map((coupon) => (
                 <article
                   key={coupon.id}
-                  className="flex flex-col rounded-[24px] border border-line/70 bg-white p-4 shadow-sm"
+                  className="relative flex flex-col rounded-[24px] border border-line/70 bg-white p-4 shadow-sm"
                 >
+                  {coupon.discountPercent ? (
+                    <span className="absolute right-3 top-3 z-10 rounded-full bg-accent px-2 py-1 text-[10px] font-bold text-white shadow-sm">
+                      -{coupon.discountPercent}%
+                    </span>
+                  ) : null}
                   <div className="flex items-start gap-3">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-tint text-[26px]">
                       {coupon.emoji}
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 pr-10">
                       <h2 className="text-sm font-semibold text-ink">
                         {coupon.title}
                       </h2>
@@ -416,10 +421,6 @@ export default function CouponsClient() {
                         {coupon.business.name}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white">
-                      <Star className="h-3.5 w-3.5 fill-mustard text-mustard" />
-                      {coupon.pointsCost}
-                    </span>
                   </div>
 
                   <p className="mt-2 flex-1 text-xs leading-5 text-muted">
@@ -427,6 +428,19 @@ export default function CouponsClient() {
                   </p>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                    <span className="font-semibold text-ink">
+                      {coupon.discountPercent ? (
+                        <>
+                          <span className="mr-1 line-through opacity-60">
+                            {coupon.pointsCost}
+                          </span>
+                          {coupon.finalPointsCost} pts
+                        </>
+                      ) : (
+                        `${coupon.finalPointsCost} pts`
+                      )}
+                    </span>
+                    <span>·</span>
                     <span>Stock: {coupon.stock}</span>
                     <span>·</span>
                     <span>Válido {coupon.validityDays} días</span>
@@ -449,9 +463,9 @@ export default function CouponsClient() {
                     )}
                     {coupon.purchasedByUser >= coupon.perUserLimit
                       ? "Límite alcanzado"
-                      : points < coupon.pointsCost
-                        ? `Faltan ${coupon.pointsCost - points} puntos`
-                        : `Adquirir por ${coupon.pointsCost} pts`}
+                      : points < coupon.finalPointsCost
+                        ? `Faltan ${coupon.finalPointsCost - points} puntos`
+                        : `Adquirir por ${coupon.finalPointsCost} pts`}
                   </button>
                 </article>
               ))}
@@ -524,14 +538,27 @@ export default function CouponsClient() {
                         <h2 className="text-sm font-semibold text-ink">
                           {purchase.coupon.title}
                         </h2>
+                        {purchase.coupon.discountPercent ? (
+                          <Pill tone="red">
+                            -{purchase.coupon.discountPercent}%
+                          </Pill>
+                        ) : null}
                         <CouponStatus status={purchase.status} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted">
                         {purchase.business.name}
                       </p>
                       <p className="mt-1 text-[11px] text-muted">
-                        {purchase.pointsSpent} puntos · Adquirido el{" "}
-                        {formatDate(purchase.acquiredAt)}
+                        {purchase.pointsSpent} puntos
+                        {purchase.coupon.discountPercent ? (
+                          <>
+                            {" "}
+                            <span className="line-through opacity-60">
+                              {purchase.coupon.pointsCost}
+                            </span>
+                          </>
+                        ) : null}{" "}
+                        · Adquirido el {formatDate(purchase.acquiredAt)}
                       </p>
                       <p className="text-[11px] text-muted">
                         Vence el {formatDate(purchase.expiresAt)}

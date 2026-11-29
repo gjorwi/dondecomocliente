@@ -38,7 +38,7 @@ export function Pill({ children, tone = "beige", className = "" }) {
 export function CardGrid({ children, className = "" }) {
   return (
     <div
-      className={`grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 ${className}`}
+      className={`grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 ${className}`}
     >
       {children}
     </div>
@@ -251,6 +251,11 @@ export function BusinessCard({ business }) {
         ) : (
           business.emoji || "🍽️"
         )}
+        {business.categoryPosition ? (
+          <span className="absolute left-2 top-2 z-10 rounded-full bg-ink/85 px-2 py-1 text-[10px] font-semibold text-white">
+            #{business.categoryPosition} en {business.categoryLabel}
+          </span>
+        ) : null}
       </div>
       <div className="mt-3 flex flex-col">
         <div className="flex items-start gap-1.5">
@@ -381,6 +386,11 @@ export function DishCard({ product }) {
           {product.isAvailable === false ? (
             <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-1 text-[10px] font-semibold text-white">
               No disponible hoy
+            </span>
+          ) : null}
+          {product.categoryPosition ? (
+            <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink shadow-sm">
+              #{product.categoryPosition} · {product.categoryLabel}
             </span>
           ) : null}
         </div>

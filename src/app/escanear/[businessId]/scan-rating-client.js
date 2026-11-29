@@ -61,6 +61,7 @@ export default function ScanRatingClient({ businessId }) {
   const [categoryId, setCategoryId] = useState("todas");
   const [ratings, setRatings] = useState({});
   const [messages, setMessages] = useState({});
+  const [comments, setComments] = useState({});
   const [submittingId, setSubmittingId] = useState(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState("");
@@ -185,13 +186,19 @@ export default function ScanRatingClient({ businessId }) {
     setMessages((current) => ({ ...current, [product.id]: null }));
 
     try {
-      const payload = await submitRating(product.id, value, visitId);
+      const payload = await submitRating(
+        product.id,
+        value,
+        visitId,
+        comments[product.id] || "",
+      );
       const remaining =
         typeof payload.visit?.votesRemaining === "number"
           ? payload.visit.votesRemaining
           : Math.max(0, votesRemaining - 1);
 
       setRatings((current) => ({ ...current, [product.id]: value }));
+      setComments((current) => ({ ...current, [product.id]: "" }));
       setVotesRemaining(remaining);
       updateScanSessionVotes(businessId, remaining);
       await mutateGlobal("/auth/me");
@@ -520,6 +527,26 @@ export default function ScanRatingClient({ businessId }) {
                     ))}
                   </div>
                 </div>
+
+                {!selectedRating && votesRemaining > 0 ? (
+                  <div className="mt-2">
+                    <input
+                      value={comments[product.id] || ""}
+                      onChange={(event) =>
+                        setComments((current) => ({
+                          ...current,
+                          [product.id]: event.target.value,
+                        }))
+                      }
+                      maxLength={300}
+                      placeholder="Comentario o sugerencia para el negocio (opcional)"
+                      className="min-h-9 w-full rounded-full border border-line bg-soft px-3 text-xs text-ink outline-none focus:border-accent/60"
+                    />
+                    <p className="mt-1 text-[10px] leading-4 text-muted">
+                      Tu comentario es privado y se compartirá con el negocio.
+                    </p>
+                  </div>
+                ) : null}
 
                 {message ? (
                   <p

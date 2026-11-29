@@ -215,59 +215,29 @@ export default function BusinessClient({ businessId }) {
         ) : null}
       </section>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <h1 className="font-display text-[36px] leading-[1.05] tracking-[-0.04em] text-ink sm:text-[44px]">
           {business.name}
         </h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted">
           {business.category}
           {businessArea ? ` · ${businessArea}` : business.zone ? ` · ${business.zone}` : ""}
         </p>
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-[1.15fr_0.85fr]">
-        <div className="rounded-[24px] bg-soft p-5">
-          <p className="text-xs text-muted">Puntuación del establecimiento</p>
-          <div className="mt-1 flex items-end gap-1">
-            <Star className="mb-1.5 h-6 w-6 fill-mustard text-mustard" />
-            <span className="font-display text-[38px] leading-none text-ink">
-              {formatScore(metrics.score)}
-            </span>
-            <span className="mb-1 text-sm text-muted">/ 5</span>
-          </div>
-          <div className="mt-3 h-px bg-line" />
-          <p className="mt-3 text-xs leading-5 text-muted">
-            Calculada con {metrics.ratedProducts} de {metrics.activeProducts}{" "}
-            platos puntuados y {metrics.ratingsCount} calificaciones. El local
-            no se puntúa directamente.
-          </p>
-        </div>
-
-        <div className="rounded-[24px] bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <Clock3 className="h-5 w-5 text-open" />
-            <p className="text-sm font-semibold text-ink">
-              {business.isOpen ? "Abierto ahora" : "Cerrado ahora"}
-            </p>
-          </div>
-          {business.hours ? (
-            <p className="mt-1 text-xs text-muted">{business.hours}</p>
-          ) : (
-            <p className="mt-1 text-xs text-muted">
-              Horario no indicado por el establecimiento.
-            </p>
-          )}
-          <div className="mt-2">
-            <Pill tone={business.hasDelivery ? "open" : "beige"}>
-              {business.hasDelivery
-                ? "Con servicio de delivery"
-                : "Sin servicio de delivery"}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Pill tone={business.hasDelivery ? "open" : "beige"}>
+            {business.hasDelivery
+              ? "Con servicio de delivery"
+              : "Sin servicio de delivery"}
+          </Pill>
+          {business.categoryPosition ? (
+            <Pill tone="beige">
+              #{business.categoryPosition} en {business.categoryLabel}
             </Pill>
-          </div>
+          ) : null}
           {business.hasDelivery &&
           (typeof business.deliveryShortFee === "number" ||
             typeof business.deliveryLongFee === "number") ? (
-            <p className="mt-2 text-[11px] leading-4 text-muted">
+            <span className="text-[11px] text-muted">
               {typeof business.deliveryShortFee === "number"
                 ? `Corto ${formatMoney(business.deliveryShortFee)}`
                 : null}
@@ -278,48 +248,35 @@ export default function BusinessClient({ businessId }) {
               {typeof business.deliveryLongFee === "number"
                 ? `Largo ${formatMoney(business.deliveryLongFee)}`
                 : null}
-            </p>
+            </span>
           ) : null}
           {business.hasDelivery &&
           typeof business.freeDeliveryFrom === "number" ? (
-            <p className="mt-1 text-[11px] font-semibold leading-4 text-open">
+            <span className="text-[11px] font-semibold text-open">
               Gratis desde {formatMoney(business.freeDeliveryFrom)}
-            </p>
+            </span>
           ) : null}
-          <div className="mt-4 flex items-start gap-2 text-xs text-muted">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-            <div>
-              <p>{business.address}</p>
-              {business.locationReference ? (
-                <p className="mt-1 whitespace-pre-line">
-                  Referencia: {business.locationReference}
-                </p>
-              ) : null}
-            </div>
-          </div>
         </div>
       </div>
 
-      {recognition ? (
-        <div className="mt-3 flex gap-3 rounded-[24px] bg-amber-tint p-4">
-          <span className="text-[28px]">🏅</span>
-          <div>
-            <p className="text-sm font-semibold text-[#5c3d00]">
-              Reconocimiento de comidasTop
-            </p>
-            <p className="mt-1 text-xs text-[#6a4700]">
-              Top {recognition.position} en{" "}
-              {String(recognition.category || "").toLowerCase()} ·{" "}
-              {recognition.productName}
-            </p>
-            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a5a00]">
-              Distintivo generado por el sistema
-            </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-soft p-4">
+        <div>
+          <p className="text-xs text-muted">Puntuación del establecimiento</p>
+          <div className="mt-1 flex items-end gap-1">
+            <Star className="mb-1.5 h-6 w-6 fill-mustard text-mustard" />
+            <span className="font-display text-[38px] leading-none text-ink">
+              {formatScore(metrics.score)}
+            </span>
+            <span className="mb-1 text-sm text-muted">/ 5</span>
           </div>
         </div>
-      ) : null}
+        <p className="text-[11px] leading-5 text-muted">
+          {metrics.ratedProducts} de {metrics.activeProducts} platos puntuados
+          {metrics.ratingsCount ? ` · ${metrics.ratingsCount} calificaciones` : ""}
+        </p>
+      </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <a
           href={whatsappUrl}
           target="_blank"
@@ -358,11 +315,34 @@ export default function BusinessClient({ businessId }) {
         />
       </div>
 
-      <div ref={menuRef}>
-        <SectionTitle
-          title="Menú puntuado"
-          description="Las puntuaciones corresponden a cada plato; no hay reseñas escritas."
-        />
+      {recognition ? (
+        <div className="mt-3 flex gap-3 rounded-[24px] bg-amber-tint p-4">
+          <span className="text-[28px]">🏅</span>
+          <div>
+            <p className="text-sm font-semibold text-[#5c3d00]">
+              Reconocimiento de comidasTop
+            </p>
+            <p className="mt-1 text-xs text-[#6a4700]">
+              Top {recognition.position} en{" "}
+              {String(recognition.category || "").toLowerCase()} ·{" "}
+              {recognition.productName}
+            </p>
+            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a5a00]">
+              Distintivo generado por el sistema
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <div ref={menuRef} className="mt-5">
+        <div className="mb-3">
+          <h2 className="font-display text-[24px] leading-tight tracking-[-0.03em] text-ink">
+            Menú puntuado
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-muted">
+            Las puntuaciones corresponden a cada plato; no hay reseñas escritas.
+          </p>
+        </div>
         {products.length ? (
           <CardGrid>
             {products.map((product) => (
@@ -376,6 +356,30 @@ export default function BusinessClient({ businessId }) {
           />
         )}
       </div>
+
+      <section className="mt-5 grid gap-4 rounded-[24px] bg-white p-4 shadow-sm sm:grid-cols-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <Clock3 className="h-4 w-4 text-open" />
+            <p className="text-sm font-semibold text-ink">Horario</p>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            {business.hours || "Horario no indicado por el establecimiento."}
+          </p>
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-accent" />
+            <p className="text-sm font-semibold text-ink">Dirección</p>
+          </div>
+          <p className="mt-1 whitespace-pre-line text-xs leading-5 text-muted">
+            {business.address}
+            {business.locationReference
+              ? `\nReferencia: ${business.locationReference}`
+              : ""}
+          </p>
+        </div>
+      </section>
 
       {metrics.categories.length > 0 ? (
         <>
