@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { ClientAuthProvider } from "@/components/auth-provider";
 import { GoogleConfigProvider } from "@/components/google-config-provider";
 import { SavedProvider } from "@/components/saved-provider";
+import { ComingSoon } from "@/components/coming-soon";
 
 const figtree = localFont({
   src: [
@@ -40,16 +41,22 @@ export const viewport = {
 export const instant = false;
 
 export default function RootLayout({ children }) {
+  const comingSoon = process.env.COMING_SOON === "true";
+
   return (
     <html lang="es" className={`${figtree.variable} ${bricolage.variable}`}>
       <body>
-        <GoogleConfigProvider clientId={process.env.GOOGLE_CLIENT_ID || ""}>
-          <ClientAuthProvider>
-            <SavedProvider>
-              <AppShell>{children}</AppShell>
-            </SavedProvider>
-          </ClientAuthProvider>
-        </GoogleConfigProvider>
+        {comingSoon ? (
+          <ComingSoon />
+        ) : (
+          <GoogleConfigProvider clientId={process.env.GOOGLE_CLIENT_ID || ""}>
+            <ClientAuthProvider>
+              <SavedProvider>
+                <AppShell>{children}</AppShell>
+              </SavedProvider>
+            </ClientAuthProvider>
+          </GoogleConfigProvider>
+        )}
       </body>
     </html>
   );
