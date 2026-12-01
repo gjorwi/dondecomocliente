@@ -40,8 +40,33 @@ export const viewport = {
 
 export const instant = false;
 
-export default function RootLayout({ children }) {
-  const comingSoon = process.env.COMING_SOON === "true";
+const API_URL = (process.env.API_URL || "http://localhost:4000/api").replace(
+  /\/+$/,
+  "",
+);
+
+// La pantalla "muy pronto" se controla desde el panel de administración.
+// Si la API no responde, se conserva el valor de COMING_SOON como respaldo.
+async function isComingSoonEnabled() {
+  const fallback = process.env.COMING_SOON === "true";
+
+  try {
+    const response = await fetch(`${API_URL}/config`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return fallback;
+
+    const payload = await response.json();
+    const value = payload?.config?.comingSoonEnabled;
+    return typeof value === "boolean" ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export default async function RootLayout({ children }) {
+  const comingSoon = await isComingSoonEnabled();
 
   return (
     <html lang="es" className={`${figtree.variable} ${bricolage.variable}`}>
