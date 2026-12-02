@@ -159,9 +159,9 @@ export default function BusinessClient({ businessId }) {
       <BackLink href="/" />
 
       <section className="relative h-48 overflow-hidden rounded-[30px] bg-accent-tint sm:h-56">
-        {business.coverImage ? (
+        {business.coverImageUrl || business.coverImage ? (
           <Image
-            src={business.coverImage}
+            src={business.coverImageUrl || business.coverImage}
             alt={`Portada de ${business.name}`}
             fill
             unoptimized
@@ -173,7 +173,7 @@ export default function BusinessClient({ businessId }) {
             {business.emoji || "🍽️"}
           </div>
         )}
-        {business.coverImage ? (
+        {business.coverImageUrl || business.coverImage ? (
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent" />
         ) : null}
         <div className="absolute left-4 top-4 flex flex-wrap gap-2">
@@ -201,10 +201,10 @@ export default function BusinessClient({ businessId }) {
             }`}
           />
         </button>
-        {business.logoImage ? (
+        {business.logoImageUrl || business.logoImage ? (
           <div className="absolute bottom-4 right-4 h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-white shadow-md sm:h-24 sm:w-24">
             <Image
-              src={business.logoImage}
+              src={business.logoImageUrl || business.logoImage}
               alt={`Logo de ${business.name}`}
               width={96}
               height={96}

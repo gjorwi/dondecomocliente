@@ -239,9 +239,9 @@ export function BusinessCard({ business }) {
       className="group flex h-full flex-col rounded-[24px] border border-line/70 bg-white/65 p-3 shadow-sm backdrop-blur-[2px] transition hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-md"
     >
       <div className="relative flex h-28 shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-accent-tint text-[54px]">
-        {business.coverImage ? (
+        {business.coverCardUrl || business.coverImage ? (
           <Image
-            src={business.coverImage}
+            src={business.coverCardUrl || business.coverImage}
             alt=""
             fill
             unoptimized
@@ -371,9 +371,9 @@ export function DishCard({ product }) {
         className="group flex h-full flex-col rounded-[24px] border border-line/70 bg-white/65 p-3 shadow-sm backdrop-blur-[2px] transition hover:-translate-y-0.5 hover:bg-white/80 hover:shadow-md"
       >
         <div className="relative flex h-32 shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-amber-tint text-[54px]">
-          {product.image ? (
+          {product.cardImageUrl || product.image ? (
             <Image
-              src={product.image}
+              src={product.cardImageUrl || product.image}
               alt=""
               fill
               unoptimized

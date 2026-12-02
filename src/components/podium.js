@@ -123,9 +123,13 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
         <span
           className={`relative flex items-center justify-center overflow-hidden rounded-full bg-white shadow-sm ring-1 ring-line/70 ${PLATE_STYLES[position]}`}
         >
-          {data.product.image || categoryImage ? (
+          {data.product.cardImageUrl || data.product.image || categoryImage ? (
             <Image
-              src={data.product.image || categoryImage}
+              src={
+                data.product.cardImageUrl ||
+                data.product.image ||
+                categoryImage
+              }
               alt=""
               fill
               unoptimized

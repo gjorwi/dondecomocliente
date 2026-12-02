@@ -59,9 +59,9 @@ export default function DishClient({ productId }) {
       <BackLink href={business ? `/local/${business.id}` : "/"} />
 
       <section className="relative flex h-52 items-center justify-center overflow-hidden rounded-[30px] bg-amber-tint sm:h-64">
-        {product.image ? (
+        {product.imageUrl || product.image ? (
           <Image
-            src={product.image}
+            src={product.imageUrl || product.image}
             alt={`Foto de ${product.name}`}
             fill
             unoptimized
