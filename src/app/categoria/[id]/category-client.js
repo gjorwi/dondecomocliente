@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Info } from "lucide-react";
 import { BackLink, EmptyState, Pill } from "@/components/ui";
 import {
@@ -10,18 +11,36 @@ import {
   TopThreePodium,
 } from "@/components/podium";
 import { CategoryDetailSkeleton } from "@/components/detail-skeletons";
-import { MIN_RATINGS_FOR_RANKING } from "@/lib/scoring";
 import { useCategories, useRanking } from "@/lib/hooks";
 
 export default function CategoryClient({ categoryId }) {
-  const { category, ranking, isLoading } = useRanking(categoryId);
+  const router = useRouter();
+  const {
+    category,
+    ranking,
+    isLoading,
+    podiumSource,
+    podiumPeriod,
+  } = useRanking(categoryId);
   const { categories, isLoading: categoriesLoading } = useCategories();
 
-  const chipCategories = categories.map((item) => ({
-    id: item.id,
-    label: item.label,
-    image: item.image,
-  }));
+  const chipCategories = categories
+    .filter((item) => item.available !== false)
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      image: item.image,
+    }));
+  const currentCategoryIndex = chipCategories.findIndex(
+    (item) => item.id === categoryId,
+  );
+  const moveToCategory = (direction) => {
+    if (chipCategories.length < 2 || currentCategoryIndex < 0) return;
+    const nextIndex =
+      (currentCategoryIndex + direction + chipCategories.length) %
+      chipCategories.length;
+    router.push(`/categoria/${chipCategories[nextIndex].id}`);
+  };
 
   if (isLoading && !category) {
     return <CategoryDetailSkeleton />;
@@ -84,17 +103,39 @@ export default function CategoryClient({ categoryId }) {
             loading
             categoryLabel={category.label}
             categoryImage={category.image}
+            onPrevious={
+              chipCategories.length > 1
+                ? () => moveToCategory(-1)
+                : undefined
+            }
+            onNext={
+              chipCategories.length > 1
+                ? () => moveToCategory(1)
+                : undefined
+            }
           />
         ) : ranking.length ? (
           <TopThreePodium
             entries={ranking}
             categoryLabel={category.label}
             categoryImage={category.image}
+            podiumSource={podiumSource}
+            podiumPeriod={podiumPeriod}
+            onPrevious={
+              chipCategories.length > 1
+                ? () => moveToCategory(-1)
+                : undefined
+            }
+            onNext={
+              chipCategories.length > 1
+                ? () => moveToCategory(1)
+                : undefined
+            }
           />
         ) : (
           <EmptyState
-            title="Aún no hay suficientes puntuaciones"
-            description={`Para aparecer en este ranking, un plato necesita al menos ${MIN_RATINGS_FOR_RANKING} puntuaciones.`}
+            title="Aún no hay platos publicados"
+            description="Cuando un negocio publique platos en esta categoría, aparecerán aquí en el orden de su puntuación."
             action="Explorar otras categorías"
             href="/"
           />

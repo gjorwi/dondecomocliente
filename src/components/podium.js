@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChefHat, Loader2, Sparkles, Star, Trophy } from "lucide-react";
+import {
+  ChefHat,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Sparkles,
+  Star,
+  Trophy,
+} from "lucide-react";
 import { formatScore, getAdjustedProductScore } from "@/lib/scoring";
 
 const POSITIONS = [1, 2, 3];
@@ -68,6 +76,7 @@ function entryData(entry) {
   const business = entry.business || null;
   const score = getAdjustedProductScore(product);
   const ratingsCount = product.ratingsCount ?? 0;
+  const totalRatings = product.totalRatings ?? ratingsCount;
   const businessName =
     business?.name || product.businessName || "Establecimiento";
   const zone =
@@ -77,7 +86,15 @@ function entryData(entry) {
     product.businessSector ||
     "Coro";
 
-  return { product, business, score, ratingsCount, businessName, zone };
+  return {
+    product,
+    business,
+    score,
+    ratingsCount,
+    totalRatings,
+    businessName,
+    zone,
+  };
 }
 
 function PodiumEntry({ entry, position, categoryImage, loading }) {
@@ -156,16 +173,20 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
         {data.businessName}
         {data.zone ? ` · ${data.zone}` : ""}
       </span>
-      <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-ink sm:text-xs">
-        <Star
-          className="h-3 w-3 fill-mustard text-mustard"
-          aria-hidden="true"
-        />
-        {formatScore(data.score)}
-        {data.ratingsCount ? (
+      {data.ratingsCount > 0 ? (
+        <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-ink sm:text-xs">
+          <Star
+            className="h-3 w-3 fill-mustard text-mustard"
+            aria-hidden="true"
+          />
+          {formatScore(data.score)}
           <span className="font-normal text-muted">· {data.ratingsCount}</span>
-        ) : null}
-      </span>
+        </span>
+      ) : (
+        <span className="mt-1 text-[10px] font-semibold leading-tight text-muted sm:text-xs">
+          {data.totalRatings > 0 ? "Sin votos recientes" : "Sin votos"}
+        </span>
+      )}
     </>
   );
 
@@ -216,13 +237,33 @@ function useMonthCountdown() {
   return { days, hours, minutes, monthLabel, ended: remaining <= 0 };
 }
 
+function formatPodiumPeriod(period) {
+  if (!period) return "";
+  const [year, month] = period.split("-").map(Number);
+  if (!year || !month) return "";
+
+  const label = new Intl.DateTimeFormat("es-VE", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+
+  return label.charAt(0).toLocaleUpperCase("es-VE") + label.slice(1);
+}
+
 export function TopThreePodium({
   entries = [],
   loading = false,
   categoryLabel = "",
   categoryImage,
+  podiumSource = "live",
+  podiumPeriod = null,
+  onPrevious,
+  onNext,
 }) {
   const countdown = useMonthCountdown();
+  const isPublishedPodium = podiumSource === "published";
+  const publishedPeriodLabel = formatPodiumPeriod(podiumPeriod);
   const byPosition = new Map(
     entries.map((entry, index) => [entry.position || index + 1, entry]),
   );
@@ -263,64 +304,100 @@ export function TopThreePodium({
       <AudienceSilhouette />
       <AudienceSilhouette mirrored />
 
-      <div className="relative z-10 mx-auto max-w-lg">
-        <p className="mb-1 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a5a00]">
-          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          Podio de {categoryLabel || "categorías"}
-          {loading ? (
-            <Loader2
-              className="h-3 w-3 animate-spin"
-              aria-hidden="true"
-            />
-          ) : null}
-        </p>
-
-        {countdown ? (
-          <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
-            {countdown.ended
-              ? `El ganador y top 3 de ${countdown.monthLabel} ya están definidos.`
-              : `El ganador y top 3 de ${countdown.monthLabel} se definen en ${countdown.days}d ${countdown.hours}h ${countdown.minutes}m.`}
-          </p>
+      <div className="relative z-10 mx-auto grid w-full max-w-3xl grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1 sm:gap-3">
+        {onPrevious ? (
+          <button
+            type="button"
+            onClick={onPrevious}
+            aria-label="Ver podio de la categoría anterior"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
         ) : (
-          <div className="mb-4 h-4" />
+          <span aria-hidden="true" className="h-9 w-9" />
         )}
 
-        <ol
-          className="grid grid-cols-3 items-end gap-2 sm:gap-3"
-          aria-label={
-            categoryLabel
-              ? `Top 3 de ${categoryLabel} en Coro`
-              : "Top 3 en Coro"
-          }
-        >
-          {POSITIONS.map((position) => {
-            const entry = byPosition.get(position);
+        <div className="mx-auto w-full min-w-0 max-w-lg">
+          <p className="mb-1 flex min-h-4 flex-wrap items-center justify-center gap-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a5a00] sm:tracking-[0.18em]">
+            <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              {isPublishedPodium
+                ? `Podio anterior · ${publishedPeriodLabel}`
+                : `Podio actual · ${categoryLabel || "categorías"}`}
+            </span>
+            {loading ? (
+              <Loader2
+                className="h-3 w-3 shrink-0 animate-spin"
+                aria-hidden="true"
+              />
+            ) : null}
+          </p>
 
-            return (
-              <li
-                key={position}
-                className={`${COLUMN_STYLES[position]} row-start-1 flex min-w-0 flex-col items-center`}
-              >
-                <PodiumEntry
-                  entry={entry}
-                  position={position}
-                  categoryImage={categoryImage}
-                  loading={loading}
-                />
-                <div
-                  aria-hidden="true"
-                  className={`mt-2 flex w-full items-start justify-center rounded-t-[18px] rounded-b-[14px] pt-2 font-display font-extrabold leading-none ${
-                    entry
-                      ? `shadow-sm ${STEP_STYLES[position]}`
-                      : EMPTY_STEP_STYLES[position]
-                  }`}
+          {isPublishedPodium ? (
+            <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
+              Ganadores oficiales del mes anterior.
+            </p>
+          ) : countdown ? (
+            <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
+              {countdown.ended
+                ? `El ganador y top 3 de ${countdown.monthLabel} ya están definidos.`
+                : `El ganador y top 3 de ${countdown.monthLabel} se definen en ${countdown.days}d ${countdown.hours}h ${countdown.minutes}m.`}
+            </p>
+          ) : (
+            <div className="mb-4 h-4" />
+          )}
+
+          <ol
+            className="grid grid-cols-3 items-end gap-2 sm:gap-3"
+            aria-label={
+              categoryLabel
+                ? `Top 3 de ${categoryLabel} en Coro`
+                : "Top 3 en Coro"
+            }
+          >
+            {POSITIONS.map((position) => {
+              const entry = byPosition.get(position);
+
+              return (
+                <li
+                  key={position}
+                  className={`${COLUMN_STYLES[position]} row-start-1 flex min-w-0 flex-col items-center`}
                 >
-                  {position}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                  <PodiumEntry
+                    entry={entry}
+                    position={position}
+                    categoryImage={categoryImage}
+                    loading={loading}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`mt-2 flex w-full items-start justify-center rounded-t-[18px] rounded-b-[14px] pt-2 font-display font-extrabold leading-none ${
+                      entry
+                        ? `shadow-sm ${STEP_STYLES[position]}`
+                        : EMPTY_STEP_STYLES[position]
+                    }`}
+                  >
+                    {position}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {onNext ? (
+          <button
+            type="button"
+            onClick={onNext}
+            aria-label="Ver podio de la categoría siguiente"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : (
+          <span aria-hidden="true" className="h-9 w-9" />
+        )}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ const ratingSteps = [
   {
     icon: Sparkles,
     title: "Suma puntos",
-    text: "Gana puntos por votar y por descubrir nuevos locales.",
+    text: "Gana puntos con el primer voto de cada escaneo y descubre nuevos locales.",
   },
   {
     icon: Gift,
@@ -73,13 +73,27 @@ export default function ExploreClient() {
     chipCategories.some((category) => category.id === selectedCategoryId)
       ? selectedCategoryId
       : chipCategories[0]?.id ?? null;
-  const { ranking, isLoading: rankingLoading } =
-    useRanking(activeCategoryId);
+  const {
+    ranking,
+    isLoading: rankingLoading,
+    podiumSource,
+    podiumPeriod,
+  } = useRanking(activeCategoryId);
   const activeCategory = chipCategories.find(
+    (category) => category.id === activeCategoryId,
+  );
+  const activeCategoryIndex = chipCategories.findIndex(
     (category) => category.id === activeCategoryId,
   );
   const activeCategoryLabel = activeCategory?.label || "";
   const activeCategoryImage = activeCategory?.image;
+  const movePodium = (direction) => {
+    if (chipCategories.length < 2 || activeCategoryIndex < 0) return;
+    const nextIndex =
+      (activeCategoryIndex + direction + chipCategories.length) %
+      chipCategories.length;
+    setSelectedCategoryId(chipCategories[nextIndex].id);
+  };
 
   const recommendedBusinesses = useMemo(
     () =>
@@ -155,11 +169,11 @@ export default function ExploreClient() {
         href={activeCategoryId ? `/categoria/${activeCategoryId}` : undefined}
       />
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:overflow-visible">
         {ratingSteps.map(({ icon: Icon, title, text }, index) => (
           <div
             key={title}
-            className="flex items-start gap-3 rounded-[20px] border border-line/60 bg-white/70 p-3 shadow-sm"
+            className="flex min-w-[220px] flex-1 snap-start items-start gap-3 rounded-[20px] border border-line/60 bg-white/70 p-3 shadow-sm lg:min-w-0"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-accent">
               <Icon className="h-4 w-4" aria-hidden="true" />
@@ -205,11 +219,23 @@ export default function ExploreClient() {
                   entries={ranking}
                   categoryLabel={activeCategoryLabel}
                   categoryImage={activeCategoryImage}
+                  podiumSource={podiumSource}
+                  podiumPeriod={podiumPeriod}
+                  onPrevious={
+                    chipCategories.length > 1
+                      ? () => movePodium(-1)
+                      : undefined
+                  }
+                  onNext={
+                    chipCategories.length > 1
+                      ? () => movePodium(1)
+                      : undefined
+                  }
                 />
                 {!ranking.length ? (
                   <p className="mt-3 text-center text-xs font-semibold leading-5 text-muted">
                     {chipCategories.length
-                      ? "Aún no hay suficientes puntuaciones en esta categoría."
+                      ? "Aún no hay platos publicados en esta categoría."
                       : "Aún no hay categorías disponibles para mostrar un Top."}
                   </p>
                 ) : null}
