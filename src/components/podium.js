@@ -78,7 +78,7 @@ function entryData(entry) {
   const ratingsCount = product.ratingsCount ?? 0;
   const totalRatings = product.totalRatings ?? ratingsCount;
   const businessName =
-    business?.name || product.businessName || "Establecimiento";
+    product.businessName || business?.name || "Establecimiento";
   const zone =
     business?.sector ||
     business?.parish ||
@@ -258,6 +258,9 @@ export function TopThreePodium({
   categoryImage,
   podiumSource = "live",
   podiumPeriod = null,
+  navigationEnabled = false,
+  canGoPrevious = false,
+  canGoNext = false,
   onPrevious,
   onNext,
 }) {
@@ -305,12 +308,13 @@ export function TopThreePodium({
       <AudienceSilhouette mirrored />
 
       <div className="relative z-10 mx-auto grid w-full max-w-3xl grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1 sm:gap-3">
-        {onPrevious ? (
+        {navigationEnabled ? (
           <button
             type="button"
             onClick={onPrevious}
-            aria-label="Ver podio de la categoría anterior"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            disabled={!canGoPrevious}
+            aria-label="Ver podio del mes anterior"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -386,12 +390,13 @@ export function TopThreePodium({
           </ol>
         </div>
 
-        {onNext ? (
+        {navigationEnabled ? (
           <button
             type="button"
             onClick={onNext}
-            aria-label="Ver podio de la categoría siguiente"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            disabled={!canGoNext}
+            aria-label="Ver podio del mes actual"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line/70 bg-white/80 text-accent shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>

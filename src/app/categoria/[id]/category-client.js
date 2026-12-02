@@ -1,8 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Info } from "lucide-react";
 import { BackLink, EmptyState, Pill } from "@/components/ui";
 import {
@@ -14,13 +14,14 @@ import { CategoryDetailSkeleton } from "@/components/detail-skeletons";
 import { useCategories, useRanking } from "@/lib/hooks";
 
 export default function CategoryClient({ categoryId }) {
-  const router = useRouter();
+  const [podiumSelection, setPodiumSelection] = useState(null);
   const {
     category,
     ranking,
     isLoading,
     podiumSource,
     podiumPeriod,
+    podiums,
   } = useRanking(categoryId);
   const { categories, isLoading: categoriesLoading } = useCategories();
 
@@ -31,16 +32,19 @@ export default function CategoryClient({ categoryId }) {
       label: item.label,
       image: item.image,
     }));
-  const currentCategoryIndex = chipCategories.findIndex(
-    (item) => item.id === categoryId,
-  );
-  const moveToCategory = (direction) => {
-    if (chipCategories.length < 2 || currentCategoryIndex < 0) return;
-    const nextIndex =
-      (currentCategoryIndex + direction + chipCategories.length) %
-      chipCategories.length;
-    router.push(`/categoria/${chipCategories[nextIndex].id}`);
+  const defaultPodiumKey = podiums?.previous?.available
+    ? "previous"
+    : "current";
+  const selectedPodiumKey =
+    podiumSelection?.categoryId === categoryId
+      ? podiumSelection.key
+      : defaultPodiumKey;
+  const selectedPodium = podiums?.[selectedPodiumKey] || {
+    ranking,
+    source: podiumSource,
+    period: podiumPeriod,
   };
+  const canNavigatePodiums = Boolean(podiums?.previous?.available);
 
   if (isLoading && !category) {
     return <CategoryDetailSkeleton />;
@@ -98,22 +102,38 @@ export default function CategoryClient({ categoryId }) {
       </div>
 
       <div className="mt-4">
-        {isLoading && !ranking.length ? (
+        {isLoading && !podiums ? (
           <TopThreePodium
             loading
             categoryLabel={category.label}
             categoryImage={category.image}
-            onPrevious={
-              chipCategories.length > 1
-                ? () => moveToCategory(-1)
-                : undefined
-            }
-            onNext={
-              chipCategories.length > 1
-                ? () => moveToCategory(1)
-                : undefined
-            }
           />
+        ) : podiums ? (
+          <>
+            <TopThreePodium
+              entries={selectedPodium.ranking}
+              categoryLabel={category.label}
+              categoryImage={category.image}
+              podiumSource={selectedPodium.source}
+              podiumPeriod={selectedPodium.period}
+              navigationEnabled={canNavigatePodiums}
+              canGoPrevious={
+                canNavigatePodiums && selectedPodiumKey !== "previous"
+              }
+              canGoNext={canNavigatePodiums && selectedPodiumKey !== "current"}
+              onPrevious={() =>
+                setPodiumSelection({ categoryId, key: "previous" })
+              }
+              onNext={() =>
+                setPodiumSelection({ categoryId, key: "current" })
+              }
+            />
+            {!selectedPodium.ranking.length ? (
+              <p className="mt-3 text-center text-xs font-semibold leading-5 text-muted">
+                Aún no hay platos publicados en esta categoría.
+              </p>
+            ) : null}
+          </>
         ) : ranking.length ? (
           <TopThreePodium
             entries={ranking}
@@ -121,16 +141,6 @@ export default function CategoryClient({ categoryId }) {
             categoryImage={category.image}
             podiumSource={podiumSource}
             podiumPeriod={podiumPeriod}
-            onPrevious={
-              chipCategories.length > 1
-                ? () => moveToCategory(-1)
-                : undefined
-            }
-            onNext={
-              chipCategories.length > 1
-                ? () => moveToCategory(1)
-                : undefined
-            }
           />
         ) : (
           <EmptyState

@@ -87,6 +87,7 @@ export function useRanking(categoryKey) {
     ranking: data?.ranking || [],
     podiumSource: data?.podiumSource || "live",
     podiumPeriod: data?.podiumPeriod || null,
+    podiums: data?.podiums || null,
     error,
     isLoading,
   };

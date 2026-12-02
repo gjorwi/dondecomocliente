@@ -53,6 +53,7 @@ export default function ExploreClient() {
   const [query, setQuery] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [podiumSelection, setPodiumSelection] = useState(null);
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { businesses, isLoading: businessesLoading } = useBusinesses();
   const { promotions, isLoading: promotionsLoading } = usePromotions();
@@ -78,22 +79,26 @@ export default function ExploreClient() {
     isLoading: rankingLoading,
     podiumSource,
     podiumPeriod,
+    podiums,
   } = useRanking(activeCategoryId);
   const activeCategory = chipCategories.find(
     (category) => category.id === activeCategoryId,
   );
-  const activeCategoryIndex = chipCategories.findIndex(
-    (category) => category.id === activeCategoryId,
-  );
   const activeCategoryLabel = activeCategory?.label || "";
   const activeCategoryImage = activeCategory?.image;
-  const movePodium = (direction) => {
-    if (chipCategories.length < 2 || activeCategoryIndex < 0) return;
-    const nextIndex =
-      (activeCategoryIndex + direction + chipCategories.length) %
-      chipCategories.length;
-    setSelectedCategoryId(chipCategories[nextIndex].id);
+  const defaultPodiumKey = podiums?.previous?.available
+    ? "previous"
+    : "current";
+  const selectedPodiumKey =
+    podiumSelection?.categoryId === activeCategoryId
+      ? podiumSelection.key
+      : defaultPodiumKey;
+  const selectedPodium = podiums?.[selectedPodiumKey] || {
+    ranking,
+    source: podiumSource,
+    period: podiumPeriod,
   };
+  const canNavigatePodiums = Boolean(podiums?.previous?.available);
 
   const recommendedBusinesses = useMemo(
     () =>
@@ -216,23 +221,32 @@ export default function ExploreClient() {
             ) : (
               <>
                 <TopThreePodium
-                  entries={ranking}
+                  entries={selectedPodium.ranking}
                   categoryLabel={activeCategoryLabel}
                   categoryImage={activeCategoryImage}
-                  podiumSource={podiumSource}
-                  podiumPeriod={podiumPeriod}
-                  onPrevious={
-                    chipCategories.length > 1
-                      ? () => movePodium(-1)
-                      : undefined
+                  podiumSource={selectedPodium.source}
+                  podiumPeriod={selectedPodium.period}
+                  navigationEnabled={canNavigatePodiums}
+                  canGoPrevious={
+                    canNavigatePodiums && selectedPodiumKey !== "previous"
                   }
-                  onNext={
-                    chipCategories.length > 1
-                      ? () => movePodium(1)
-                      : undefined
+                  canGoNext={
+                    canNavigatePodiums && selectedPodiumKey !== "current"
+                  }
+                  onPrevious={() =>
+                    setPodiumSelection({
+                      categoryId: activeCategoryId,
+                      key: "previous",
+                    })
+                  }
+                  onNext={() =>
+                    setPodiumSelection({
+                      categoryId: activeCategoryId,
+                      key: "current",
+                    })
                   }
                 />
-                {!ranking.length ? (
+                {!selectedPodium.ranking.length ? (
                   <p className="mt-3 text-center text-xs font-semibold leading-5 text-muted">
                     {chipCategories.length
                       ? "Aún no hay platos publicados en esta categoría."
