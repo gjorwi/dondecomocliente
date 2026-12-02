@@ -195,7 +195,7 @@ export default function ExploreClient() {
       </div>
 
       {categoriesLoading ? (
-        <div>
+        <div className="mt-5">
           <CategoryChipsSkeleton light />
           <div className="mt-4">
             <TopThreePodium loading />
@@ -204,14 +204,16 @@ export default function ExploreClient() {
       ) : (
         <>
           {chipCategories.length ? (
-            <CategoryChips
-              categories={chipCategories}
-              activeId={activeCategoryId}
-              onSelect={setSelectedCategoryId}
-            />
+            <div className="mt-5">
+              <CategoryChips
+                categories={chipCategories}
+                activeId={activeCategoryId}
+                onSelect={setSelectedCategoryId}
+              />
+            </div>
           ) : null}
 
-          <div className="mt-4">
+          <div className={chipCategories.length ? "mt-4" : "mt-5"}>
             {rankingLoading ? (
               <TopThreePodium
                 loading

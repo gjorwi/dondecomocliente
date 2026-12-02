@@ -169,10 +169,14 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
       <span className="mt-1.5 line-clamp-2 w-full text-[11px] font-semibold leading-tight text-ink sm:text-sm">
         {data.product.name}
       </span>
-      <span className="mt-0.5 line-clamp-1 w-full text-[10px] leading-tight text-muted sm:text-xs">
+      <span className="mt-1 line-clamp-1 w-full text-[10px] font-semibold leading-tight text-ink sm:text-xs">
         {data.businessName}
-        {data.zone ? ` · ${data.zone}` : ""}
       </span>
+      {data.zone ? (
+        <span className="mt-0.5 line-clamp-1 w-full text-[9px] leading-tight text-muted sm:text-[10px]">
+          {data.zone}
+        </span>
+      ) : null}
       {data.ratingsCount > 0 ? (
         <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-ink sm:text-xs">
           <Star
@@ -266,6 +270,7 @@ export function TopThreePodium({
 }) {
   const countdown = useMonthCountdown();
   const isPublishedPodium = podiumSource === "published";
+  const isReconstructedPodium = podiumSource === "reconstructed";
   const publishedPeriodLabel = formatPodiumPeriod(podiumPeriod);
   const byPosition = new Map(
     entries.map((entry, index) => [entry.position || index + 1, entry]),
@@ -328,6 +333,8 @@ export function TopThreePodium({
             <span className="min-w-0">
               {isPublishedPodium
                 ? `Podio anterior · ${publishedPeriodLabel}`
+                : isReconstructedPodium
+                  ? `Podio reconstruido · ${publishedPeriodLabel}`
                 : `Podio actual · ${categoryLabel || "categorías"}`}
             </span>
             {loading ? (
@@ -341,6 +348,11 @@ export function TopThreePodium({
           {isPublishedPodium ? (
             <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
               Ganadores oficiales del mes anterior.
+            </p>
+          ) : isReconstructedPodium ? (
+            <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
+              Estimado con los votos existentes al cierre del mes; no hubo una
+              captura oficial.
             </p>
           ) : countdown ? (
             <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">

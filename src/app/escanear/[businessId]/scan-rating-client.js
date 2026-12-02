@@ -45,6 +45,14 @@ function FilterChip({ children, selected, onClick }) {
   );
 }
 
+function commentsFromRatings(ratings = {}) {
+  return Object.fromEntries(
+    Object.entries(ratings)
+      .filter(([, rating]) => rating?.comment)
+      .map(([productId, rating]) => [productId, rating.comment]),
+  );
+}
+
 export default function ScanRatingClient({ businessId }) {
   const { business, products, isLoading } = useBusiness(businessId);
   const { categories } = useCategories();
@@ -76,6 +84,8 @@ export default function ScanRatingClient({ businessId }) {
 
     if (!valid) {
       setScanError("");
+      setRatings({});
+      setComments({});
       getCurrentLocation()
         .then((location) => registerScan(businessId, location))
         .then((payload) => {
@@ -83,6 +93,8 @@ export default function ScanRatingClient({ businessId }) {
           saveScanSession(businessId, payload.visit);
           setVisitId(payload.visit.id);
           setVotesRemaining(payload.visit.votesRemaining);
+          setRatings(payload.ratings || {});
+          setComments(commentsFromRatings(payload.ratings));
           setScanAllowed(true);
         })
         .catch((error) => {
@@ -103,6 +115,8 @@ export default function ScanRatingClient({ businessId }) {
       fetchScanStatus(businessId)
         .then((payload) => {
           if (!active) return;
+          setRatings(payload.ratings || {});
+          setComments(commentsFromRatings(payload.ratings));
           if (!payload.visit) {
             clearScanSession();
             setScanAllowed(false);
@@ -180,7 +194,15 @@ export default function ScanRatingClient({ businessId }) {
   };
 
   const handleRate = async (product, value) => {
-    if (votesRemaining <= 0 || ratings[product.id] || submittingId) return;
+    const currentRating = ratings[product.id];
+    if (
+      votesRemaining <= 0 ||
+      submittingId ||
+      (currentRating &&
+        (!currentRating.canRevise || currentRating.score === value))
+    ) {
+      return;
+    }
 
     setSubmittingId(product.id);
     setMessages((current) => ({ ...current, [product.id]: null }));
@@ -197,11 +219,30 @@ export default function ScanRatingClient({ businessId }) {
           ? payload.visit.votesRemaining
           : Math.max(0, votesRemaining - 1);
 
-      setRatings((current) => ({ ...current, [product.id]: value }));
-      setComments((current) => ({ ...current, [product.id]: "" }));
+      const savedRating = payload.rating || {
+        score: value,
+        comment: comments[product.id] || "",
+        revisionCount: currentRating ? 1 : 0,
+        canRevise: !currentRating,
+        revised: Boolean(currentRating),
+        replacesPrevious: false,
+      };
+      setRatings((current) => ({ ...current, [product.id]: savedRating }));
+      setComments((current) => ({
+        ...current,
+        [product.id]: savedRating.comment || "",
+      }));
       setVotesRemaining(remaining);
       updateScanSessionVotes(businessId, remaining);
-      await mutateGlobal("/auth/me");
+      await mutateGlobal(
+        (key) =>
+          typeof key === "string" &&
+          (key === "/auth/me" ||
+            key === "/categories" ||
+            key.startsWith("/businesses/") ||
+            key.startsWith("/products") ||
+            key.startsWith("/rankings/")),
+      );
 
       const pointsEarned = Number(payload.pointsEarned) || 0;
       const achievements = payload.achievementsUnlocked || [];
@@ -216,11 +257,16 @@ export default function ScanRatingClient({ businessId }) {
         remaining > 0
           ? `Te queda ${remaining} ${remaining === 1 ? "voto" : "votos"} de este escaneo.`
           : "No quedan votos en este escaneo.";
+      const ratingText = savedRating.revised
+        ? "Actualizamos tu puntuación."
+        : savedRating.replacesPrevious
+          ? "Tu puntuación de este mes reemplaza la anterior."
+        : "Gracias. Registramos tu voto.";
       setMessages((current) => ({
         ...current,
         [product.id]: {
           type: "success",
-          text: `Gracias. Registramos tu voto. ${votesText}${pointsText}${achievementsText}`,
+          text: `${ratingText} ${votesText}${pointsText}${achievementsText}`,
         },
       }));
     } catch (error) {
@@ -352,8 +398,8 @@ export default function ScanRatingClient({ businessId }) {
               Puntúa el menú de {business.name}
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-              Busca el plato que probaste y asígnale de 1 a 5 estrellas. Cada
-              plato admite un solo voto por dispositivo y por cuenta.
+              Valora el plato de 1 a 5 estrellas. Puedes volver a valorarlo en
+              otro mes y cambiar tu puntuación una vez por mes.
             </p>
             {votesRemaining > 0 ? (
               <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -450,7 +496,9 @@ export default function ScanRatingClient({ businessId }) {
       {filteredProducts.length ? (
         <div className="grid gap-3">
           {filteredProducts.map((product) => {
-            const selectedRating = ratings[product.id];
+            const ratingState = ratings[product.id] || null;
+            const selectedRating = ratingState?.score ?? null;
+            const canReviseRating = Boolean(ratingState?.canRevise);
             const message = messages[product.id];
             const score = getAdjustedProductScore(product);
             const categoryLabel =
@@ -494,7 +542,15 @@ export default function ScanRatingClient({ businessId }) {
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
                   <p className="text-[11px] font-semibold text-muted">
-                    Puntuar este plato
+                    {ratingState
+                      ? canReviseRating
+                        ? `Tu voto: ${selectedRating}/5 · ${
+                            votesRemaining > 0
+                              ? "Puedes cambiarlo una vez este mes"
+                              : "Cambio disponible con un nuevo escaneo"
+                          }`
+                        : `Tu voto: ${selectedRating}/5 · Ya usaste el cambio mensual`
+                      : "Puntuar este plato"}
                   </p>
                   <div className="flex gap-1.5">
                     {[1, 2, 3, 4, 5].map((value) => (
@@ -505,7 +561,8 @@ export default function ScanRatingClient({ businessId }) {
                         disabled={
                           submittingId === product.id ||
                           votesRemaining <= 0 ||
-                          Boolean(selectedRating)
+                          (Boolean(ratingState) &&
+                            (!canReviseRating || selectedRating === value))
                         }
                         aria-pressed={selectedRating === value}
                         aria-label={`${value} de 5 estrellas para ${product.name}`}
@@ -528,7 +585,7 @@ export default function ScanRatingClient({ businessId }) {
                   </div>
                 </div>
 
-                {!selectedRating && votesRemaining > 0 ? (
+                {(!ratingState || canReviseRating) && votesRemaining > 0 ? (
                   <div className="mt-2">
                     <input
                       value={comments[product.id] || ""}
@@ -572,8 +629,9 @@ export default function ScanRatingClient({ businessId }) {
       )}
 
       <p className="mt-8 text-center text-xs text-muted">
-        Cada plato se puede puntuar una sola vez por dispositivo. Cada escaneo
-        válido habilita 2 votos durante 24 horas.
+        Puedes valorar de nuevo cada mes y cambiar tu puntuación una vez durante
+        ese mes. Cada escaneo válido habilita 2 acciones de voto durante 24
+        horas.
       </p>
     </div>
   );
