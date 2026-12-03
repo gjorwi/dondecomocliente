@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   Gift,
   History,
   Lock,
@@ -15,6 +18,8 @@ import { GoogleLoginButton } from "@/components/google-login-button";
 import { useClientAuth } from "@/components/auth-provider";
 import { apiFetch } from "@/lib/api";
 import { Pill } from "@/components/ui";
+
+const HISTORY_PREVIEW_COUNT = 3;
 
 function formatDate(value) {
   if (!value) return "";
@@ -67,6 +72,7 @@ function RewardsSkeleton() {
 
 export default function RewardsClient() {
   const { user, ready } = useClientAuth();
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const { data: pointsData, isLoading: pointsLoading } = useSWR(
     user ? "/client/me/points" : null,
     apiFetch,
@@ -107,6 +113,10 @@ export default function RewardsClient() {
 
   const points = pointsData?.points ?? user.points ?? 0;
   const history = pointsData?.history || [];
+  const visibleHistory = historyExpanded
+    ? history
+    : history.slice(0, HISTORY_PREVIEW_COUNT);
+  const hasMoreHistory = history.length > HISTORY_PREVIEW_COUNT;
   const achievements = achievementsData?.achievements || [];
   const unlockedCount = achievements.filter(
     (achievement) => achievement.unlockedAt,
@@ -292,33 +302,50 @@ export default function RewardsClient() {
             ))}
           </div>
         ) : history.length ? (
-          <div className="mt-3 overflow-hidden rounded-[24px] border border-line/70 bg-white/70 shadow-sm">
-            {history.map((transaction, index) => (
-              <div
-                key={transaction.id}
-                className={`flex items-center gap-3 px-4 py-3 ${
-                  index > 0 ? "border-t border-line" : ""
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">
-                    {transaction.description || "Movimiento de puntos"}
-                  </span>
-                  <span className="block text-[11px] text-muted">
-                    {formatDate(transaction.createdAt)}
-                  </span>
-                </span>
-                <span
-                  className={`shrink-0 text-sm font-semibold ${
-                    transaction.amount >= 0 ? "text-open" : "text-accent"
+          <>
+            <div className="mt-3 overflow-hidden rounded-[24px] border border-line/70 bg-white/70 shadow-sm">
+              {visibleHistory.map((transaction, index) => (
+                <div
+                  key={transaction.id}
+                  className={`flex items-center gap-3 px-4 py-3 ${
+                    index > 0 ? "border-t border-line" : ""
                   }`}
                 >
-                  {transaction.amount >= 0 ? "+" : ""}
-                  {transaction.amount}
-                </span>
-              </div>
-            ))}
-          </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">
+                      {transaction.description || "Movimiento de puntos"}
+                    </span>
+                    <span className="block text-[11px] text-muted">
+                      {formatDate(transaction.createdAt)}
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 text-sm font-semibold ${
+                      transaction.amount >= 0 ? "text-open" : "text-accent"
+                    }`}
+                  >
+                    {transaction.amount >= 0 ? "+" : ""}
+                    {transaction.amount}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {hasMoreHistory ? (
+              <button
+                type="button"
+                onClick={() => setHistoryExpanded((current) => !current)}
+                aria-expanded={historyExpanded}
+                className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-beige px-4 text-xs font-semibold text-ink transition hover:bg-[#ebe0d4]"
+              >
+                {historyExpanded ? "Ver menos" : "Ver más"}
+                {historyExpanded ? (
+                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
+          </>
         ) : (
           <div className="mt-3 rounded-[24px] bg-soft p-6 text-center text-sm text-muted">
             Todavía no tienes movimientos de puntos. Puntúa un plato para

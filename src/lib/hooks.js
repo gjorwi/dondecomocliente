@@ -93,9 +93,14 @@ export function useRanking(categoryKey) {
   };
 }
 
-export function usePromotions() {
+export function usePromotions(initialData = null) {
   const { data, error, isLoading } = useSWR("/promotions", apiFetch, {
     revalidateOnFocus: false,
+    fallbackData: initialData
+      ? {
+          promotions: initialData,
+        }
+      : undefined,
   });
   return {
     promotions: data?.promotions || [],

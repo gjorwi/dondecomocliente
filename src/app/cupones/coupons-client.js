@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR, { useSWRConfig } from "swr";
 import {
@@ -89,7 +89,6 @@ export default function CouponsClient() {
   const [messageError, setMessageError] = useState(false);
   const [messagePurchaseId, setMessagePurchaseId] = useState(null);
   const [purchaseTab, setPurchaseTab] = useState("acquired");
-  const purchases = mineData?.purchases || [];
 
   const activeFilterCount =
     (category !== "todas" ? 1 : 0) +
@@ -132,17 +131,14 @@ export default function CouponsClient() {
   } = useSWR(user ? "/client/me/coupons" : null, apiFetch, {
     refreshInterval: 30000,
   });
-
-  useEffect(() => {
-    if (!messagePurchaseId) return;
-    const purchase = (mineData?.purchases || []).find(
-      (item) => item.id === messagePurchaseId,
-    );
-    if (purchase?.status === "used") {
-      setMessage("");
-      setMessagePurchaseId(null);
-    }
-  }, [messagePurchaseId, mineData]);
+  const purchases = mineData?.purchases || [];
+  const messagePurchaseUsed = Boolean(
+    messagePurchaseId &&
+      purchases.some(
+        (item) => item.id === messagePurchaseId && item.status === "used",
+      ),
+  );
+  const visibleMessage = messagePurchaseUsed ? "" : message;
 
   if (!ready) {
     return (
@@ -296,7 +292,7 @@ export default function CouponsClient() {
         </button>
       </div>
 
-      {message ? (
+      {visibleMessage ? (
         <div
           role="status"
           className={`mt-4 rounded-[20px] p-4 text-sm font-semibold leading-5 ${
@@ -305,7 +301,7 @@ export default function CouponsClient() {
               : "bg-green-tint text-open"
           }`}
         >
-          {message}
+          {visibleMessage}
         </div>
       ) : null}
 

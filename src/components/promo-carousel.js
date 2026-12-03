@@ -52,7 +52,7 @@ function PlatformPromoCard() {
   );
 }
 
-function BusinessAdCard({ promotion }) {
+function BusinessAdCard({ promotion, priority = false }) {
   return (
     <Link
       href={`/local/${promotion.businessId}`}
@@ -64,6 +64,8 @@ function BusinessAdCard({ promotion }) {
           alt=""
           fill
           unoptimized
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           sizes="(max-width: 640px) 86vw, 420px"
           className="object-cover"
         />
@@ -118,6 +120,9 @@ export function PromoCarousel({ promotions, loading = false }) {
   const [canNext, setCanNext] = useState(false);
   const [paused, setPaused] = useState(false);
   const promotionCount = promotions.length;
+  const firstBusinessAdId = promotions.find(
+    (promotion) => promotion.type === "business" && promotion.coverImage,
+  )?.id;
 
   const updateArrows = useCallback(() => {
     const track = trackRef.current;
@@ -206,7 +211,11 @@ export function PromoCarousel({ promotions, loading = false }) {
           ? [0, 1].map((index) => <PromoCardSkeleton key={index} />)
           : promotions.map((promotion) =>
               promotion.type === "business" ? (
-                <BusinessAdCard key={promotion.id} promotion={promotion} />
+                <BusinessAdCard
+                  key={promotion.id}
+                  promotion={promotion}
+                  priority={promotion.id === firstBusinessAdId}
+                />
               ) : (
                 <PromoCard key={promotion.id} promotion={promotion} />
               ),

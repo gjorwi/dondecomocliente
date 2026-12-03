@@ -48,7 +48,7 @@ const ratingSteps = [
   },
 ];
 
-export default function ExploreClient() {
+export default function ExploreClient({ initialPromotions = null }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
@@ -56,7 +56,8 @@ export default function ExploreClient() {
   const [podiumSelection, setPodiumSelection] = useState(null);
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { businesses, isLoading: businessesLoading } = useBusinesses();
-  const { promotions, isLoading: promotionsLoading } = usePromotions();
+  const { promotions, isLoading: promotionsLoading } =
+    usePromotions(initialPromotions);
 
   const availableCategories = categories.filter(
     (category) => category.available !== false,

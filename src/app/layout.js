@@ -71,6 +71,8 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="es" className={`${figtree.variable} ${bricolage.variable}`}>
       <body>
+        <link rel="preconnect" href="https://media.comidastop.app" crossOrigin="" />
+        <link rel="dns-prefetch" href="//media.comidastop.app" />
         {comingSoon ? (
           <ComingSoon />
         ) : (

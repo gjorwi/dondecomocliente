@@ -22,6 +22,7 @@ import {
   SectionTitle,
 } from "@/components/ui";
 import { BusinessDetailSkeleton } from "@/components/detail-skeletons";
+import { RecognitionBadge } from "@/components/recognition-badge";
 import { ShareButton } from "@/components/share-button";
 import { trackBusinessEvent } from "@/lib/api";
 import { formatScore } from "@/lib/scoring";
@@ -152,7 +153,6 @@ export default function BusinessClient({ businessId }) {
     activeProducts: business.activeProducts ?? products.length,
     categories: business.categories || [],
   };
-  const recognition = business.recognition;
 
   return (
     <div>
@@ -315,24 +315,11 @@ export default function BusinessClient({ businessId }) {
         />
       </div>
 
-      {recognition ? (
-        <div className="mt-3 flex gap-3 rounded-[24px] bg-amber-tint p-4">
-          <span className="text-[28px]">🏅</span>
-          <div>
-            <p className="text-sm font-semibold text-[#5c3d00]">
-              Reconocimiento de comidasTop
-            </p>
-            <p className="mt-1 text-xs text-[#6a4700]">
-              Top {recognition.position} en{" "}
-              {String(recognition.category || "").toLowerCase()} ·{" "}
-              {recognition.productName}
-            </p>
-            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a5a00]">
-              Distintivo generado por el sistema
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <RecognitionBadge
+        businessId={business.id}
+        businessName={business.name}
+        recognitions={business.recognitions || []}
+      />
 
       <div ref={menuRef} className="mt-5">
         <div className="mb-3">
