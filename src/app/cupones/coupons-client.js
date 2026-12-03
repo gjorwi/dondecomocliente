@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR, { useSWRConfig } from "swr";
 import {
@@ -56,6 +56,22 @@ function CouponStatus({ status }) {
   );
 }
 
+function couponActionLabel(coupon, points) {
+  if (coupon.reacquireAvailableAt) {
+    return `Disponible ${formatDate(coupon.reacquireAvailableAt)}`;
+  }
+  if (points < coupon.finalPointsCost) {
+    return `Faltan ${coupon.finalPointsCost - points} puntos`;
+  }
+  if (coupon.canAcquire) {
+    return `Adquirir por ${coupon.finalPointsCost} pts`;
+  }
+  if (coupon.purchasedByUser >= coupon.perUserLimit) {
+    return "Límite alcanzado";
+  }
+  return "Cupón activo";
+}
+
 export default function CouponsClient() {
   const { user, ready } = useClientAuth();
   const { mutate: mutateGlobal } = useSWRConfig();
@@ -71,6 +87,9 @@ export default function CouponsClient() {
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
+  const [messagePurchaseId, setMessagePurchaseId] = useState(null);
+  const [purchaseTab, setPurchaseTab] = useState("acquired");
+  const purchases = mineData?.purchases || [];
 
   const activeFilterCount =
     (category !== "todas" ? 1 : 0) +
@@ -114,6 +133,17 @@ export default function CouponsClient() {
     refreshInterval: 30000,
   });
 
+  useEffect(() => {
+    if (!messagePurchaseId) return;
+    const purchase = (mineData?.purchases || []).find(
+      (item) => item.id === messagePurchaseId,
+    );
+    if (purchase?.status === "used") {
+      setMessage("");
+      setMessagePurchaseId(null);
+    }
+  }, [messagePurchaseId, mineData]);
+
   if (!ready) {
     return (
       <div className="rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
@@ -146,8 +176,15 @@ export default function CouponsClient() {
   }
 
   const coupons = couponsData?.coupons || [];
-  const purchases = mineData?.purchases || [];
   const points = couponsData?.points ?? user.points ?? 0;
+  const acquiredPurchases = purchases.filter(
+    (purchase) => purchase.status !== "used",
+  );
+  const redeemedPurchases = purchases.filter(
+    (purchase) => purchase.status === "used",
+  );
+  const visiblePurchases =
+    purchaseTab === "redeemed" ? redeemedPurchases : acquiredPurchases;
   const filtersActive = Boolean(query.trim() || category !== "todas" || business !== "todos" || maxPoints || sort);
 
   const acquireCoupon = async (coupon) => {
@@ -155,6 +192,7 @@ export default function CouponsClient() {
     setBusyId(coupon.id);
     setMessage("");
     setMessageError(false);
+    setMessagePurchaseId(null);
     try {
       const payload = await apiFetch(`/client/coupons/${coupon.id}/acquire`, {
         method: "POST",
@@ -185,6 +223,7 @@ export default function CouponsClient() {
     setBusyId(purchase.id);
     setMessage("");
     setMessageError(false);
+    setMessagePurchaseId(purchase.id);
     try {
       const location = await getCurrentLocation();
       const payload = await apiFetch(
@@ -445,15 +484,20 @@ export default function CouponsClient() {
                     <span>·</span>
                     <span>Válido {coupon.validityDays} días</span>
                     <span>·</span>
-                    <span>
-                      Límite {coupon.perUserLimit} por cliente
-                    </span>
+                    <span>Repetible 12 h después del canje</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => acquireCoupon(coupon)}
                     disabled={!coupon.canAcquire || busyId === coupon.id}
+                    title={
+                      coupon.reacquireAvailableAt
+                        ? `Podrás adquirirlo de nuevo el ${formatDate(
+                            coupon.reacquireAvailableAt,
+                          )}`
+                        : undefined
+                    }
                     className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-[#b33a0d] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busyId === coupon.id ? (
@@ -461,11 +505,7 @@ export default function CouponsClient() {
                     ) : (
                       <Gift className="h-4 w-4" />
                     )}
-                    {coupon.purchasedByUser >= coupon.perUserLimit
-                      ? "Límite alcanzado"
-                      : points < coupon.finalPointsCost
-                        ? `Faltan ${coupon.finalPointsCost - points} puntos`
-                        : `Adquirir por ${coupon.finalPointsCost} pts`}
+                    {couponActionLabel(coupon, points)}
                   </button>
                 </article>
               ))}
@@ -503,7 +543,45 @@ export default function CouponsClient() {
         </>
       ) : (
         <>
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Tus cupones"
+              className="flex flex-wrap gap-2"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={purchaseTab === "acquired"}
+                onClick={() => setPurchaseTab("acquired")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
+                  purchaseTab === "acquired"
+                    ? "bg-ink text-white"
+                    : "bg-beige text-ink hover:bg-[#ebe0d4]"
+                }`}
+              >
+                Adquiridos
+                <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px]">
+                  {acquiredPurchases.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={purchaseTab === "redeemed"}
+                onClick={() => setPurchaseTab("redeemed")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
+                  purchaseTab === "redeemed"
+                    ? "bg-ink text-white"
+                    : "bg-beige text-ink hover:bg-[#ebe0d4]"
+                }`}
+              >
+                Canjeados
+                <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px]">
+                  {redeemedPurchases.length}
+                </span>
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => mutateMine()}
@@ -522,9 +600,9 @@ export default function CouponsClient() {
             <div className="mt-3 rounded-[24px] bg-accent-tint p-6 text-center text-sm text-accent">
               {mineError.message}
             </div>
-          ) : purchases.length ? (
+          ) : visiblePurchases.length ? (
             <div className="mt-3 grid gap-3">
-              {purchases.map((purchase) => (
+              {visiblePurchases.map((purchase) => (
                 <article
                   key={purchase.id}
                   className="rounded-[24px] border border-line/70 bg-white p-4 shadow-sm"
@@ -608,8 +686,9 @@ export default function CouponsClient() {
             </div>
           ) : (
             <div className="mt-3 rounded-[24px] bg-soft p-6 text-center text-sm text-muted">
-              Todavía no tienes cupones. Explora los disponibles y adquiere uno
-              con tus puntos.
+              {purchaseTab === "redeemed"
+                ? "Todavía no tienes cupones canjeados."
+                : "Todavía no tienes cupones adquiridos. Explora los disponibles y adquiere uno con tus puntos."}
             </div>
           )}
         </>

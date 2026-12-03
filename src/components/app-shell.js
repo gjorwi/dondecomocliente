@@ -165,11 +165,11 @@ export function AppShell({ children }) {
           <div>
             <Link href="/" aria-label="comidasTop, ir al inicio" className="flex items-center gap-2">
               <Image
-                src="/logoreal.png"
+                src="/logoclaro.png"
                 alt=""
                 width={40}
                 height={40}
-                className="h-11 w-11 rounded-full object-contain"
+                className="h-11 w-11 object-contain"
               />
               <span className="font-display text-[22px] leading-none tracking-[-0.05em]">
                 <span className="text-white">comidas</span>

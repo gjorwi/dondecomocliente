@@ -174,26 +174,6 @@ export default function ExploreClient() {
         href={activeCategoryId ? `/categoria/${activeCategoryId}` : undefined}
       />
 
-      <div className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:overflow-visible">
-        {ratingSteps.map(({ icon: Icon, title, text }, index) => (
-          <div
-            key={title}
-            className="flex min-w-[220px] flex-1 snap-start items-start gap-3 rounded-[20px] border border-line/60 bg-white/70 p-3 shadow-sm lg:min-w-0"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-accent">
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
-                Paso {index + 1}
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-ink">{title}</p>
-              <p className="mt-0.5 text-[11px] leading-4 text-muted">{text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {categoriesLoading ? (
         <div className="mt-5">
           <CategoryChipsSkeleton light />
@@ -260,6 +240,26 @@ export default function ExploreClient() {
           </div>
         </>
       )}
+
+      <div className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:overflow-visible">
+        {ratingSteps.map(({ icon: Icon, title, text }, index) => (
+          <div
+            key={title}
+            className="flex min-w-[220px] flex-1 snap-start items-start gap-3 rounded-[20px] border border-line/60 bg-white/70 p-3 shadow-sm lg:min-w-0"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-accent">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+                Paso {index + 1}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink">{title}</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-muted">{text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-7 flex items-center justify-between gap-3 rounded-[24px] bg-white px-4 py-3.5 shadow-sm">
         <div>

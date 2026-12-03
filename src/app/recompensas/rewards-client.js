@@ -219,6 +219,14 @@ export default function RewardsClient() {
                       <p className="mt-1 text-xs leading-5 text-muted">
                         {achievement.description}
                       </p>
+                      {achievement.resetMonths ? (
+                        <p className="mt-1 text-[10px] font-semibold text-muted">
+                          Se reinicia cada{" "}
+                          {achievement.resetMonths === 1
+                            ? "mes"
+                            : `${achievement.resetMonths} meses`}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 

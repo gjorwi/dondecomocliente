@@ -270,7 +270,6 @@ export function TopThreePodium({
 }) {
   const countdown = useMonthCountdown();
   const isPublishedPodium = podiumSource === "published";
-  const isReconstructedPodium = podiumSource === "reconstructed";
   const publishedPeriodLabel = formatPodiumPeriod(podiumPeriod);
   const byPosition = new Map(
     entries.map((entry, index) => [entry.position || index + 1, entry]),
@@ -333,8 +332,6 @@ export function TopThreePodium({
             <span className="min-w-0">
               {isPublishedPodium
                 ? `Podio anterior · ${publishedPeriodLabel}`
-                : isReconstructedPodium
-                  ? `Podio reconstruido · ${publishedPeriodLabel}`
                 : `Podio actual · ${categoryLabel || "categorías"}`}
             </span>
             {loading ? (
@@ -348,11 +345,6 @@ export function TopThreePodium({
           {isPublishedPodium ? (
             <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
               Ganadores oficiales del mes anterior.
-            </p>
-          ) : isReconstructedPodium ? (
-            <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
-              Estimado con los votos existentes al cierre del mes; no hubo una
-              captura oficial.
             </p>
           ) : countdown ? (
             <p className="mb-4 text-center text-[11px] font-semibold leading-4 text-[#8a6a48]">
