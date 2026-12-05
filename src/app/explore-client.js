@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Gift, ScanLine, Sparkles, Star, Store } from "lucide-react";
@@ -53,6 +53,15 @@ export default function ExploreClient({ initialPromotions = null }) {
   const [query, setQuery] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [randomSeed] = useState(() => Math.random());
+  const [lastPodiumCategoryId] = useState(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.sessionStorage.getItem("podium:last-category");
+    } catch {
+      return null;
+    }
+  });
   const [podiumSelection, setPodiumSelection] = useState(null);
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { businesses, isLoading: businessesLoading } = useBusinesses();
@@ -70,11 +79,35 @@ export default function ExploreClient({ initialPromotions = null }) {
       label: category.label,
       image: category.image,
     }));
+  const randomCategoryId = useMemo(() => {
+    if (!chipCategories.length) return null;
+    const pool =
+      lastPodiumCategoryId && chipCategories.length > 1
+        ? chipCategories.filter(
+            (category) => category.id !== lastPodiumCategoryId,
+          )
+        : chipCategories;
+    const index = Math.floor(randomSeed * pool.length);
+    return pool[index]?.id ?? null;
+  }, [chipCategories, lastPodiumCategoryId, randomSeed]);
+
+  useEffect(() => {
+    if (!randomCategoryId || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        "podium:last-category",
+        randomCategoryId,
+      );
+    } catch {
+      // Si el navegador bloquea sessionStorage, seguimos con la selección actual.
+    }
+  }, [randomCategoryId]);
+
   const activeCategoryId =
     selectedCategoryId &&
     chipCategories.some((category) => category.id === selectedCategoryId)
       ? selectedCategoryId
-      : chipCategories[0]?.id ?? null;
+      : randomCategoryId;
   const {
     ranking,
     isLoading: rankingLoading,
