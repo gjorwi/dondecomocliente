@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Gift, ScanLine, Sparkles, Star, Store } from "lucide-react";
 import {
@@ -48,66 +48,96 @@ const ratingSteps = [
   },
 ];
 
+function readLastPodiumCategory() {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem("podium:last-category");
+  } catch {
+    return null;
+  }
+}
+
 export default function ExploreClient({ initialPromotions = null }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const mountedRef = useRef(false);
   const [query, setQuery] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
-  const [randomSeed] = useState(() => Math.random());
-  const [lastPodiumCategoryId] = useState(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      return window.sessionStorage.getItem("podium:last-category");
-    } catch {
-      return null;
-    }
-  });
+  const [podiumVisit, setPodiumVisit] = useState(() => ({
+    seed: Math.random(),
+    lastCategoryId: readLastPodiumCategory(),
+  }));
   const [podiumSelection, setPodiumSelection] = useState(null);
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { businesses, isLoading: businessesLoading } = useBusinesses();
   const { promotions, isLoading: promotionsLoading } =
     usePromotions(initialPromotions);
 
-  const availableCategories = categories.filter(
-    (category) => category.available !== false,
+  const availableCategories = useMemo(
+    () => categories.filter((category) => category.available !== false),
+    [categories],
   );
 
-  const chipCategories = categories
-    .filter((category) => category.top)
-    .map((category) => ({
-      id: category.id,
-      label: category.label,
-      image: category.image,
-    }));
+  const chipCategories = useMemo(
+    () =>
+      categories
+        .filter((category) => category.top)
+        .map((category) => ({
+          id: category.id,
+          label: category.label,
+          image: category.image,
+        })),
+    [categories],
+  );
   const randomCategoryId = useMemo(() => {
     if (!chipCategories.length) return null;
     const pool =
-      lastPodiumCategoryId && chipCategories.length > 1
+      podiumVisit.lastCategoryId && chipCategories.length > 1
         ? chipCategories.filter(
-            (category) => category.id !== lastPodiumCategoryId,
+            (category) => category.id !== podiumVisit.lastCategoryId,
           )
         : chipCategories;
-    const index = Math.floor(randomSeed * pool.length);
+    const index = Math.floor(podiumVisit.seed * pool.length);
     return pool[index]?.id ?? null;
-  }, [chipCategories, lastPodiumCategoryId, randomSeed]);
+  }, [chipCategories, podiumVisit]);
 
+  // Al volver a la portada desde otra página, se elige otra categoría.
   useEffect(() => {
-    if (!randomCategoryId || typeof window === "undefined") return;
-    try {
-      window.sessionStorage.setItem(
-        "podium:last-category",
-        randomCategoryId,
-      );
-    } catch {
-      // Si el navegador bloquea sessionStorage, seguimos con la selección actual.
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return undefined;
     }
-  }, [randomCategoryId]);
+    if (pathname !== "/") return undefined;
+
+    const frame = requestAnimationFrame(() => {
+      setSelectedCategoryId(null);
+      setPodiumSelection(null);
+      setPodiumVisit({
+        seed: Math.random(),
+        lastCategoryId: readLastPodiumCategory(),
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
 
   const activeCategoryId =
     selectedCategoryId &&
     chipCategories.some((category) => category.id === selectedCategoryId)
       ? selectedCategoryId
       : randomCategoryId;
+
+  useEffect(() => {
+    if (!activeCategoryId || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        "podium:last-category",
+        activeCategoryId,
+      );
+    } catch {
+      // Si el navegador bloquea sessionStorage, seguimos con la selección actual.
+    }
+  }, [activeCategoryId]);
   const {
     ranking,
     isLoading: rankingLoading,
