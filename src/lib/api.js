@@ -63,6 +63,10 @@ export async function submitRating(productId, score, visitId, comment = "") {
   });
 }
 
+export async function lookupDeliveryCode(code) {
+  return apiFetch(`/visit-codes/${encodeURIComponent(code)}`);
+}
+
 export async function registerScan(businessId, locationOrOptions) {
   const deviceId = getDeviceId();
   const options =

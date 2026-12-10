@@ -2,10 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, MapPin } from "lucide-react";
-import { BackLink, Pill } from "@/components/ui";
+import { AlertCircle, KeyRound, Loader2, MapPin } from "lucide-react";
+import { BackLink, Button, Pill } from "@/components/ui";
 import { QrScanner } from "@/components/qr-scanner";
-import { registerScan } from "@/lib/api";
+import { lookupDeliveryCode, registerScan } from "@/lib/api";
 import { getCurrentLocation } from "@/lib/geolocation";
 import { saveScanSession } from "@/lib/scan-session";
 
@@ -36,6 +36,33 @@ export default function ScanClient() {
   const [error, setError] = useState("");
   const [scannerKey, setScannerKey] = useState(0);
   const [verifying, setVerifying] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState("");
+  const [codeLoading, setCodeLoading] = useState(false);
+
+  const handleCodeSubmit = async (event) => {
+    event.preventDefault();
+    const normalized = code.trim().toUpperCase();
+    if (!normalized) return;
+
+    setCodeLoading(true);
+    setCodeError("");
+    try {
+      const payload = await lookupDeliveryCode(normalized);
+      router.push(
+        `/escanear/${payload.business.id}?codigo=${encodeURIComponent(
+          normalized,
+        )}`,
+      );
+    } catch (lookupError) {
+      setCodeError(
+        lookupError.message ||
+          "No encontramos ese código de entrega. Verifícalo e intenta de nuevo.",
+      );
+    } finally {
+      setCodeLoading(false);
+    }
+  };
 
   const handleResult = useCallback(
     async (data) => {
@@ -87,12 +114,61 @@ export default function ScanClient() {
         Escáner
       </p>
       <h1 className="mt-2 font-display text-[38px] leading-none tracking-[-0.045em] text-ink">
-        Escanea el QR del local
+        Valida tu visita
       </h1>
       <p className="mt-2 text-sm leading-6 text-muted">
-        El escaneo es la única forma de puntuar los platos del establecimiento.
-        Validaremos que estés en el local antes de habilitar tus votos.
+        Escanea el QR del local o ingresa el código de entrega que te envió el
+        negocio. Así habilitamos tus votos.
       </p>
+
+      <section className="mt-6 rounded-[24px] border border-line bg-white p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-tint text-accent">
+            <KeyRound className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink">
+              ¿Tienes un código de entrega?
+            </h2>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              Si el negocio no tiene local físico, pídele por WhatsApp tu código
+              y escríbelo aquí.
+            </p>
+          </div>
+        </div>
+        <form onSubmit={handleCodeSubmit} className="mt-3 flex gap-2">
+          <input
+            value={code}
+            onChange={(event) =>
+              setCode(
+                event.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, "")
+                  .slice(0, 12),
+              )
+            }
+            placeholder="Ej. A7K9P2"
+            autoComplete="one-time-code"
+            aria-label="Código de entrega"
+            className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-soft px-4 text-sm uppercase tracking-[0.18em] text-ink outline-none placeholder:tracking-normal placeholder:text-muted focus:border-accent/60 focus:bg-white"
+          />
+          <Button
+            type="submit"
+            disabled={codeLoading || !code.trim()}
+            className="shrink-0"
+          >
+            {codeLoading ? "Buscando…" : "Continuar"}
+          </Button>
+        </form>
+        {codeError ? (
+          <p
+            role="alert"
+            className="mt-2 rounded-2xl bg-accent-tint p-3 text-xs font-semibold leading-5 text-accent"
+          >
+            {codeError}
+          </p>
+        ) : null}
+      </section>
 
       <section className="relative mt-6 rounded-[32px] bg-ink p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -124,17 +200,17 @@ export default function ScanClient() {
       <div className="mt-4 flex items-start gap-2 rounded-[24px] bg-green-tint p-4 text-xs leading-5 text-open">
         <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Al escanear permitimos <strong>2 votos</strong> durante las próximas{" "}
-          <strong>24 horas</strong>. Puedes votar ahora o después: la ubicación
-          solo se usa para confirmar que estás cerca del local.
+          Al validar tu visita permitimos <strong>2 votos</strong> durante las
+          próximas <strong>24 horas</strong>. Con el QR confirmamos tu ubicación;
+          con el código de entrega no necesitas compartirla.
         </p>
       </div>
 
       <div className="mt-3 rounded-[24px] bg-amber-tint p-4 text-xs leading-5 text-[#6a4700]">
         <p className="font-semibold">¿Dónde está el QR?</p>
         <p className="mt-1">
-          Pídelo en el local o búscalo en la mesa. Al escanearlo se abrirá el
-          menú de ese negocio para que puedas puntuar sus platos.
+          Pídelo en el local o búscalo en la mesa. Si el negocio es solo
+          delivery, usa el código de entrega de arriba.
         </p>
       </div>
     </div>

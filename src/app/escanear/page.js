@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import ScanClient from "./scan-client";
 
 export const metadata = {
-  title: "Escanear · comidasTop",
+  title: "Validar visita · comidasTop",
   description:
-    "Escanea el código QR del local para puntuar sus platos y ver su menú.",
+    "Escanea el QR del local o ingresa tu código de entrega para validar tu visita y puntuar tus platos.",
 };
 
 export default function ScanPage() {

@@ -405,12 +405,6 @@ export function DishCard({ product }) {
             {product.businessName || "Establecimiento"}
             {businessArea ? ` · ${businessArea}` : ""}
           </p>
-          {Array.isArray(product.subcategories) &&
-          product.subcategories.length ? (
-            <p className="mt-1 line-clamp-1 text-[10px] font-semibold text-accent">
-              {product.subcategories.slice(0, 3).join(" · ")}
-            </p>
-          ) : null}
           <div className="mt-auto">
             <div className="mt-2 flex items-center justify-between gap-1.5">
               <RatingLine
