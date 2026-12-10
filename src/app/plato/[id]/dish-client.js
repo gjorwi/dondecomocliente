@@ -109,6 +109,20 @@ export default function DishClient({ productId }) {
             </Link>
           ) : null}
 
+          {Array.isArray(product.subcategories) &&
+          product.subcategories.length ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {product.subcategories.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-beige px-2.5 py-1 text-[11px] font-semibold text-ink"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
           <div className="mt-4 rounded-[24px] bg-soft p-5">
             <RatingLine
               score={score}

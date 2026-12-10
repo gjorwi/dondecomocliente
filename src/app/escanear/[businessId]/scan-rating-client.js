@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { Star } from "lucide-react";
+import { KeyRound, Star } from "lucide-react";
 import {
   BackLink,
+  Button,
   EmptyState,
   Pill,
   RatingLine,
@@ -61,8 +62,24 @@ export default function ScanRatingClient({ businessId }) {
   const userId = user?.id;
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlCode = (
+    searchParams.get("codigo") ||
+    searchParams.get("code") ||
+    ""
+  )
+    .trim()
+    .toUpperCase();
+  const validationMode =
+    business?.validationMode === "delivery_code" ? "delivery_code" : "gps";
+  const nextPath = searchParams.toString()
+    ? `${pathname}?${searchParams.toString()}`
+    : pathname;
   const [scanAllowed, setScanAllowed] = useState(null);
   const [scanError, setScanError] = useState("");
+  const [codeRequired, setCodeRequired] = useState(false);
+  const [codeInput, setCodeInput] = useState(urlCode);
+  const [validatingCode, setValidatingCode] = useState(false);
   const [visitId, setVisitId] = useState(null);
   const [votesRemaining, setVotesRemaining] = useState(0);
   const [query, setQuery] = useState("");
@@ -74,41 +91,31 @@ export default function ScanRatingClient({ businessId }) {
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState("");
 
+  const applyVisitPayload = useCallback(
+    (payload) => {
+      saveScanSession(businessId, payload.visit);
+      setVisitId(payload.visit.id);
+      setVotesRemaining(payload.visit.votesRemaining);
+      setRatings(payload.ratings || {});
+      setComments(commentsFromRatings(payload.ratings));
+      setScanError("");
+      setCodeRequired(false);
+      setScanAllowed(true);
+    },
+    [businessId],
+  );
+
   useEffect(() => {
-    if (!authReady || !userId) return undefined;
+    if (!authReady || !userId || isLoading || !business) return undefined;
 
     let active = true;
     const session = readScanSession();
     const valid =
       session && session.businessId === businessId ? session : null;
 
-    if (!valid) {
-      setScanError("");
-      setRatings({});
-      setComments({});
-      getCurrentLocation()
-        .then((location) => registerScan(businessId, location))
-        .then((payload) => {
-          if (!active) return;
-          saveScanSession(businessId, payload.visit);
-          setVisitId(payload.visit.id);
-          setVotesRemaining(payload.visit.votesRemaining);
-          setRatings(payload.ratings || {});
-          setComments(commentsFromRatings(payload.ratings));
-          setScanAllowed(true);
-        })
-        .catch((error) => {
-          if (!active) return;
-          setScanError(
-            error instanceof TypeError
-              ? "No pudimos conectar con la API. Verifica que esté activa e intenta de nuevo."
-              : error.message ||
-                  "No pudimos validar que estés en el local. Intenta de nuevo.",
-          );
-          setScanAllowed(false);
-        });
-    } else {
+    if (valid) {
       setScanAllowed(true);
+      setCodeRequired(false);
       setVisitId(valid.visitId || null);
       setVotesRemaining(valid.votesRemaining ?? 0);
 
@@ -130,12 +137,84 @@ export default function ScanRatingClient({ businessId }) {
         .catch(() => {
           // La validación definitiva también ocurre al enviar el voto.
         });
+      return () => {
+        active = false;
+      };
     }
+
+    if (validationMode === "delivery_code") {
+      if (!urlCode) {
+        setScanError("");
+        setRatings({});
+        setComments({});
+        setScanAllowed(false);
+        setCodeRequired(true);
+        return () => {
+          active = false;
+        };
+      }
+
+      setCodeRequired(false);
+      setScanAllowed(null);
+      setScanError("");
+      registerScan(businessId, { code: urlCode })
+        .then((payload) => {
+          if (!active) return;
+          applyVisitPayload(payload);
+          router.replace(pathname, { scroll: false });
+        })
+        .catch((error) => {
+          if (!active) return;
+          setScanError(
+            error instanceof TypeError
+              ? "No pudimos conectar con la API. Verifica que esté activa e intenta de nuevo."
+              : error.message ||
+                  "No pudimos validar el código de entrega. Intenta de nuevo.",
+          );
+          setScanAllowed(false);
+          setCodeRequired(true);
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    setCodeRequired(false);
+    setScanError("");
+    setRatings({});
+    setComments({});
+    getCurrentLocation()
+      .then((location) => registerScan(businessId, { location }))
+      .then((payload) => {
+        if (!active) return;
+        applyVisitPayload(payload);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setScanError(
+          error instanceof TypeError
+            ? "No pudimos conectar con la API. Verifica que esté activa e intenta de nuevo."
+            : error.message ||
+                "No pudimos validar que estés en el local. Intenta de nuevo.",
+        );
+        setScanAllowed(false);
+      });
 
     return () => {
       active = false;
     };
-  }, [authReady, businessId, userId]);
+  }, [
+    applyVisitPayload,
+    authReady,
+    business,
+    businessId,
+    isLoading,
+    pathname,
+    router,
+    urlCode,
+    userId,
+    validationMode,
+  ]);
 
   const categoryNames = useMemo(
     () => new Map(categories.map((category) => [category.id, category.label])),
@@ -190,6 +269,34 @@ export default function ScanRatingClient({ businessId }) {
       );
     } finally {
       setFinishing(false);
+    }
+  };
+
+  const handleCodeSubmit = async (event) => {
+    event.preventDefault();
+    if (validatingCode) return;
+    const code = codeInput.trim().toUpperCase();
+    if (!code) {
+      setScanError("Ingresa el código de entrega que te envió el negocio.");
+      return;
+    }
+
+    setValidatingCode(true);
+    setScanError("");
+    try {
+      const payload = await registerScan(businessId, { code });
+      applyVisitPayload(payload);
+      router.replace(pathname, { scroll: false });
+    } catch (error) {
+      setScanError(
+        error instanceof TypeError
+          ? "No pudimos conectar con la API. Verifica que esté activa e intenta de nuevo."
+          : error.message ||
+              "No pudimos validar el código de entrega. Intenta de nuevo.",
+      );
+      setCodeRequired(true);
+    } finally {
+      setValidatingCode(false);
     }
   };
 
@@ -309,47 +416,9 @@ export default function ScanRatingClient({ businessId }) {
             guardamos tu historial.
           </p>
           <div className="mt-5">
-            <GoogleLoginButton next={pathname} />
+            <GoogleLoginButton next={nextPath} />
           </div>
         </div>
-      </div>
-    );
-  }
-
-  if (scanAllowed === null) {
-    return (
-      <div className="mx-auto max-w-lg rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
-        Validando escaneo…
-      </div>
-    );
-  }
-
-  if (!scanAllowed) {
-    return (
-      <div className="mx-auto max-w-lg">
-        <BackLink href="/escanear" label="Volver al escáner" />
-        {scanError ? (
-          <div
-            role="alert"
-            className="mb-4 rounded-[20px] bg-accent-tint p-4 text-sm font-semibold leading-5 text-accent"
-          >
-            {scanError}
-          </div>
-        ) : null}
-        <EmptyState
-          emoji="🔒"
-          title={
-            scanError
-              ? "No pudimos validar tu visita"
-              : "Necesitas un nuevo escaneo"
-          }
-          description={
-            scanError ||
-            "El escaneo anterior ya fue usado o venció. Vuelve a escanear el código QR del local para seguir puntuando."
-          }
-          action="Abrir escáner"
-          href="/escanear"
-        />
       </div>
     );
   }
@@ -376,6 +445,110 @@ export default function ScanRatingClient({ businessId }) {
     );
   }
 
+  const isDeliveryCode = business.validationMode === "delivery_code";
+
+  if (codeRequired) {
+    return (
+      <div className="mx-auto max-w-lg">
+        <BackLink href="/escanear" label="Volver al escáner" />
+        <div className="rounded-[28px] bg-white p-5 shadow-sm sm:p-6">
+          <Pill tone="amber">Validación por código</Pill>
+          <h1 className="mt-3 font-display text-[28px] leading-tight tracking-[-0.035em] text-ink">
+            Valida tu entrega en {business.name}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Este negocio no tiene local físico. Pide por WhatsApp tu código de
+            entrega y escríbelo aquí para habilitar tus votos.
+          </p>
+          <form onSubmit={handleCodeSubmit} className="mt-4 space-y-3">
+            <label className="block text-sm font-semibold text-ink">
+              Código de entrega
+              <input
+                value={codeInput}
+                onChange={(event) =>
+                  setCodeInput(
+                    event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, "")
+                      .slice(0, 12),
+                  )
+                }
+                placeholder="Ej. A7K9P2"
+                autoComplete="one-time-code"
+                className="mt-1.5 w-full rounded-2xl border border-line bg-soft px-4 py-3 text-sm uppercase tracking-[0.2em] text-ink outline-none placeholder:tracking-normal placeholder:text-muted focus:border-accent/60 focus:bg-white"
+              />
+              <span className="mt-1 block text-[11px] font-normal leading-4 text-muted">
+                Te lo envía el negocio junto con tu pedido.
+              </span>
+            </label>
+            {scanError ? (
+              <p
+                role="alert"
+                className="rounded-2xl bg-accent-tint p-3 text-xs font-semibold leading-5 text-accent"
+              >
+                {scanError}
+              </p>
+            ) : null}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={validatingCode || !codeInput.trim()}
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              {validatingCode ? "Validando…" : "Validar código"}
+            </Button>
+          </form>
+          <p className="mt-3 text-[11px] leading-5 text-muted">
+            Si no tienes código, pídelo al negocio por WhatsApp. También puedes
+            abrir el enlace que te enviaron.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (scanAllowed === null) {
+    return (
+      <div className="mx-auto max-w-lg rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
+        {isDeliveryCode
+          ? "Validando código de entrega…"
+          : "Validando escaneo…"}
+      </div>
+    );
+  }
+
+  if (!scanAllowed) {
+    return (
+      <div className="mx-auto max-w-lg">
+        <BackLink href="/escanear" label="Volver al escáner" />
+        {scanError ? (
+          <div
+            role="alert"
+            className="mb-4 rounded-[20px] bg-accent-tint p-4 text-sm font-semibold leading-5 text-accent"
+          >
+            {scanError}
+          </div>
+        ) : null}
+        <EmptyState
+          emoji="🔒"
+          title={
+            scanError
+              ? "No pudimos validar tu visita"
+              : "Necesitas una nueva validación"
+          }
+          description={
+            scanError ||
+            (isDeliveryCode
+              ? "El código anterior ya fue usado o venció. Pide uno nuevo al negocio."
+              : "El escaneo anterior ya fue usado o venció. Vuelve a escanear el código QR del local para seguir puntuando.")
+          }
+          action={isDeliveryCode ? "Volver al inicio" : "Abrir escáner"}
+          href={isDeliveryCode ? "/" : "/escanear"}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl">
       <BackLink href="/escanear" label="Volver al escáner" />
@@ -387,7 +560,9 @@ export default function ScanRatingClient({ businessId }) {
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="open">Escaneo verificado</Pill>
+              <Pill tone="open">
+                {isDeliveryCode ? "Código verificado" : "Escaneo verificado"}
+              </Pill>
               <Pill tone={votesRemaining > 0 ? "amber" : "dark"}>
                 {votesRemaining > 0
                   ? `${votesRemaining} de 2 votos disponibles`
@@ -437,14 +612,15 @@ export default function ScanRatingClient({ businessId }) {
         <div className="mt-4 rounded-[24px] bg-amber-tint p-4 text-sm leading-6 text-[#6a4700]">
           <p className="font-semibold">No quedan votos en este escaneo.</p>
           <p className="mt-1 text-xs leading-5">
-            El escaneo queda como histórico. Podrás volver a escanear este local
-            cuando termine la visita de 24 horas.
+            {isDeliveryCode
+              ? "El código de entrega queda como histórico. Para seguir votando, pide un nuevo código al negocio cuando termine la visita de 24 horas."
+              : "El escaneo queda como histórico. Podrás volver a escanear este local cuando termine la visita de 24 horas."}
           </p>
           <Link
-            href="/escanear"
+            href={isDeliveryCode ? "/" : "/escanear"}
             className="mt-3 inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-[#b33a0d]"
           >
-            Escanear de nuevo
+            {isDeliveryCode ? "Volver al inicio" : "Escanear de nuevo"}
           </Link>
         </div>
       ) : null}

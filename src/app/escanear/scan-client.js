@@ -9,19 +9,26 @@ import { registerScan } from "@/lib/api";
 import { getCurrentLocation } from "@/lib/geolocation";
 import { saveScanSession } from "@/lib/scan-session";
 
-function extractBusinessId(value) {
+function parseQr(value) {
   const text = String(value || "").trim();
-  if (!text) return "";
+  if (!text) return null;
 
   try {
     const url = new URL(text, window.location.origin);
     const match = url.pathname.match(/\/escanear\/([^/?#]+)/);
-    if (match) return decodeURIComponent(match[1]);
+    if (match) {
+      return {
+        businessId: decodeURIComponent(match[1]),
+        code: url.searchParams.get("codigo") || url.searchParams.get("code") || "",
+      };
+    }
   } catch {
     // También aceptamos QRs que contengan solo el identificador del negocio.
   }
 
-  return /^[a-z0-9][a-z0-9-]*$/i.test(text) ? text : "";
+  return /^[a-z0-9][a-z0-9-]*$/i.test(text)
+    ? { businessId: text, code: "" }
+    : null;
 }
 
 export default function ScanClient() {
@@ -34,10 +41,18 @@ export default function ScanClient() {
     async (data) => {
       if (verifying) return;
 
-      const businessId = extractBusinessId(data);
-      if (!businessId) {
+      const parsed = parseQr(data);
+      if (!parsed?.businessId) {
         setError("El QR no corresponde a un local de comidasTop. Intenta de nuevo.");
         setScannerKey((current) => current + 1);
+        return;
+      }
+
+      const { businessId, code } = parsed;
+      if (code) {
+        router.push(
+          `/escanear/${businessId}?codigo=${encodeURIComponent(code)}`,
+        );
         return;
       }
 
@@ -46,7 +61,7 @@ export default function ScanClient() {
 
       try {
         const location = await getCurrentLocation();
-        const payload = await registerScan(businessId, location);
+        const payload = await registerScan(businessId, { location });
         saveScanSession(businessId, payload.visit);
         router.push(`/escanear/${businessId}`);
       } catch (scanError) {

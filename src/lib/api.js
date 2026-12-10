@@ -63,11 +63,18 @@ export async function submitRating(productId, score, visitId, comment = "") {
   });
 }
 
-export async function registerScan(businessId, location) {
+export async function registerScan(businessId, locationOrOptions) {
   const deviceId = getDeviceId();
+  const options =
+    locationOrOptions &&
+    typeof locationOrOptions === "object" &&
+    ("lat" in locationOrOptions || "lng" in locationOrOptions)
+      ? { location: locationOrOptions }
+      : locationOrOptions || {};
+
   return apiFetch(`/businesses/${businessId}/scan`, {
     method: "POST",
-    body: JSON.stringify({ deviceId, location }),
+    body: JSON.stringify({ deviceId, ...options }),
   });
 }
 
