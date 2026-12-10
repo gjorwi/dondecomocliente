@@ -256,6 +256,11 @@ export function BusinessCard({ business }) {
             #{business.categoryPosition} en {business.categoryLabel}
           </span>
         ) : null}
+        {business.hasPhysicalLocation === false ? (
+          <span className="absolute right-2 top-2 z-10 rounded-full bg-accent px-2 py-1 text-[10px] font-semibold text-white">
+            Solo delivery
+          </span>
+        ) : null}
       </div>
       <div className="mt-3 flex flex-1 flex-col">
         <div className="flex items-start gap-1.5">

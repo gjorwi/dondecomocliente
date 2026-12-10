@@ -153,6 +153,7 @@ export default function BusinessClient({ businessId }) {
     activeProducts: business.activeProducts ?? products.length,
     categories: business.categories || [],
   };
+  const isPhysical = business.hasPhysicalLocation !== false;
 
   return (
     <div>
@@ -225,9 +226,11 @@ export default function BusinessClient({ businessId }) {
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Pill tone={business.hasDelivery ? "open" : "beige"}>
-            {business.hasDelivery
-              ? "Con servicio de delivery"
-              : "Sin servicio de delivery"}
+            {!isPhysical
+              ? "Solo delivery"
+              : business.hasDelivery
+                ? "Con servicio de delivery"
+                : "Sin servicio de delivery"}
           </Pill>
           {business.categoryPosition ? (
             <Pill tone="beige">
@@ -295,16 +298,18 @@ export default function BusinessClient({ businessId }) {
           <Phone className="h-4 w-4" />
           Llamar
         </a>
-        <a
-          href={mapsUrl}
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => trackBusinessEvent(business.id, "directions")}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-beige px-5 text-sm font-semibold text-ink transition hover:bg-[#ebe0d4]"
-        >
-          <MapPin className="h-4 w-4" />
-          Cómo llegar
-        </a>
+        {isPhysical ? (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => trackBusinessEvent(business.id, "directions")}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-beige px-5 text-sm font-semibold text-ink transition hover:bg-[#ebe0d4]"
+          >
+            <MapPin className="h-4 w-4" />
+            Cómo llegar
+          </a>
+        ) : null}
         <ShareButton
           path={`/local/${business.id}`}
           title={business.name}
@@ -357,14 +362,27 @@ export default function BusinessClient({ businessId }) {
         <div>
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-accent" />
-            <p className="text-sm font-semibold text-ink">Dirección</p>
+            <p className="text-sm font-semibold text-ink">
+              {isPhysical ? "Dirección" : "Zona de entrega"}
+            </p>
           </div>
-          <p className="mt-1 whitespace-pre-line text-xs leading-5 text-muted">
-            {business.address}
-            {business.locationReference
-              ? `\nReferencia: ${business.locationReference}`
-              : ""}
-          </p>
+          {isPhysical ? (
+            <p className="mt-1 whitespace-pre-line text-xs leading-5 text-muted">
+              {business.address}
+              {business.locationReference
+                ? `\nReferencia: ${business.locationReference}`
+                : ""}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                {businessArea || business.zone || "No especificada"}
+              </p>
+              <p className="mt-1 text-[11px] leading-4 text-muted">
+                La dirección exacta de la base no se muestra públicamente.
+              </p>
+            </>
+          )}
         </div>
       </section>
 
@@ -395,15 +413,29 @@ export default function BusinessClient({ businessId }) {
         <p className="mt-2 text-sm leading-6 text-muted">
           {business.description}
         </p>
-        <p className="mt-3 text-xs text-muted">{business.address}</p>
-        {business.locationReference ? (
-          <p className="mt-1 whitespace-pre-line text-xs text-muted">
-            Referencia: {business.locationReference}
-          </p>
-        ) : null}
-        {businessArea ? (
-          <p className="mt-1 text-xs text-muted">{businessArea}</p>
-        ) : null}
+        {isPhysical ? (
+          <>
+            <p className="mt-3 text-xs text-muted">{business.address}</p>
+            {business.locationReference ? (
+              <p className="mt-1 whitespace-pre-line text-xs text-muted">
+                Referencia: {business.locationReference}
+              </p>
+            ) : null}
+            {businessArea ? (
+              <p className="mt-1 text-xs text-muted">{businessArea}</p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p className="mt-3 text-xs text-muted">
+              Zona de entrega:{" "}
+              {businessArea || business.zone || "No especificada"}
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              La dirección exacta de la base no se muestra públicamente.
+            </p>
+          </>
+        )}
         <p className="mt-1 text-xs text-muted">
           {business.hasDelivery
             ? "Ofrece servicio de delivery."
