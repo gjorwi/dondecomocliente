@@ -51,7 +51,7 @@ export function useBusiness(slug) {
   const { data, error, isLoading } = useSWR(
     slug ? `/businesses/${slug}` : null,
     apiFetch,
-    { revalidateOnFocus: false },
+    { revalidateOnFocus: true },
   );
   return {
     business: data?.business || null,

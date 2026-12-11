@@ -89,7 +89,9 @@ export function PendingVoteButton() {
         });
       }
       router.push(
-        `/login?next=${encodeURIComponent(`/escanear/${pending.businessId}`)}`,
+        `/login?next=${encodeURIComponent(
+          `/escanear/${pending.businessId}?pendiente=1`,
+        )}`,
       );
       return;
     }
@@ -106,7 +108,7 @@ export function PendingVoteButton() {
 
       saveScanSession(pending.businessId, payload.visit);
       await mutatePending();
-      router.push(`/escanear/${pending.businessId}`);
+      router.push(`/escanear/${pending.businessId}?pendiente=1`);
     } catch (error) {
       setMessage(
         error.message || "No pudimos verificar tu votación pendiente.",
@@ -119,7 +121,7 @@ export function PendingVoteButton() {
   const finishVoting = async () => {
     if (busy || finishing || !user) return;
     const confirmed = window.confirm(
-      "¿Terminar esta votación? No podrás puntuar más platos en este local durante las próximas 24 horas.",
+      "La votación se cierra automáticamente a las 24 h. ¿Quieres cerrarla ahora? No podrás puntuar más platos en este local durante las próximas 24 horas.",
     );
     if (!confirmed) return;
 
@@ -144,6 +146,7 @@ export function PendingVoteButton() {
         type="button"
         onClick={openVoting}
         disabled={busy}
+        aria-busy={busy}
         title={
           pending.businessName
             ? `Votación pendiente en ${pending.businessName}`
@@ -152,28 +155,43 @@ export function PendingVoteButton() {
         className="flex min-h-12 max-w-full items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 transition hover:bg-ink/90 disabled:cursor-wait disabled:opacity-70"
       >
         {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin text-mustard" aria-hidden="true" />
+          <>
+            <Loader2
+              className="h-4 w-4 animate-spin text-mustard"
+              aria-hidden="true"
+            />
+            <span className="truncate">Abriendo votación…</span>
+          </>
         ) : (
-          <Star
-            className="h-4 w-4 shrink-0 fill-mustard text-mustard"
-            aria-hidden="true"
-          />
+          <>
+            <Star
+              className="h-4 w-4 shrink-0 fill-mustard text-mustard"
+              aria-hidden="true"
+            />
+            <span className="truncate">Votación pendiente</span>
+            <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[11px]">
+              {pending.votesRemaining}{" "}
+              {pending.votesRemaining === 1 ? "voto" : "votos"}
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </>
         )}
-        <span className="truncate">Votación pendiente</span>
-        <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[11px]">
-          {pending.votesRemaining}{" "}
-          {pending.votesRemaining === 1 ? "voto" : "votos"}
-        </span>
-        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
       </button>
       {user ? (
         <button
           type="button"
           onClick={finishVoting}
-          disabled={finishing}
+          disabled={busy || finishing}
           className="inline-flex min-h-8 items-center rounded-full bg-white px-3 text-[11px] font-semibold text-muted shadow-md ring-1 ring-line transition hover:text-accent disabled:cursor-wait disabled:opacity-70"
         >
-          {finishing ? "Terminando…" : "Terminar votación"}
+          {finishing ? (
+            <>
+              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              Terminando…
+            </>
+          ) : (
+            "Terminar votación"
+          )}
         </button>
       ) : null}
       {message ? (

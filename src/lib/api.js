@@ -63,6 +63,13 @@ export async function submitRating(productId, score, visitId, comment = "") {
   });
 }
 
+export async function updateRatingComment(ratingId, comment) {
+  return apiFetch(`/ratings/${encodeURIComponent(ratingId)}/comment`, {
+    method: "PATCH",
+    body: JSON.stringify({ comment }),
+  });
+}
+
 export async function lookupDeliveryCode(code) {
   return apiFetch(`/visit-codes/${encodeURIComponent(code)}`);
 }

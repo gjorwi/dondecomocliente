@@ -203,14 +203,14 @@ export default function BusinessClient({ businessId }) {
           />
         </button>
         {business.logoImageUrl || business.logoImage ? (
-          <div className="absolute bottom-4 right-4 h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-white shadow-md sm:h-24 sm:w-24">
+          <div className="absolute bottom-4 right-4 z-10 h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-beige p-1.5 shadow-md sm:h-24 sm:w-24">
             <Image
               src={business.logoImageUrl || business.logoImage}
               alt={`Logo de ${business.name}`}
               width={96}
               height={96}
               unoptimized
-              className="h-full w-full object-cover"
+              className="h-full w-full rounded-full object-contain"
             />
           </div>
         ) : null}

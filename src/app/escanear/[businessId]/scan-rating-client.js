@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { KeyRound, Star } from "lucide-react";
+import { KeyRound, Loader2, Star } from "lucide-react";
 import {
   BackLink,
   Button,
@@ -19,7 +19,13 @@ import { useClientAuth } from "@/components/auth-provider";
 import { normalizeText } from "@/lib/text";
 import { getAdjustedProductScore } from "@/lib/scoring";
 import { formatPriceSummary } from "@/lib/price";
-import { submitRating, fetchScanStatus, registerScan, finishVisit } from "@/lib/api";
+import {
+  submitRating,
+  fetchScanStatus,
+  registerScan,
+  finishVisit,
+  updateRatingComment,
+} from "@/lib/api";
 import { getCurrentLocation } from "@/lib/geolocation";
 import { useBusiness, useCategories } from "@/lib/hooks";
 import {
@@ -54,6 +60,16 @@ function commentsFromRatings(ratings = {}) {
   );
 }
 
+function formatDateTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-VE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
 export default function ScanRatingClient({ businessId }) {
   const { business, products, isLoading } = useBusiness(businessId);
   const { categories } = useCategories();
@@ -70,6 +86,7 @@ export default function ScanRatingClient({ businessId }) {
   )
     .trim()
     .toUpperCase();
+  const fromPending = searchParams.get("pendiente") === "1";
   const validationMode =
     business?.validationMode === "delivery_code" ? "delivery_code" : "gps";
   const nextPath = searchParams.toString()
@@ -90,11 +107,14 @@ export default function ScanRatingClient({ businessId }) {
   const [submittingId, setSubmittingId] = useState(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState("");
+  const [visitExpiresAt, setVisitExpiresAt] = useState(null);
+  const [savingCommentId, setSavingCommentId] = useState("");
 
   const applyVisitPayload = useCallback(
     (payload) => {
       saveScanSession(businessId, payload.visit);
       setVisitId(payload.visit.id);
+      setVisitExpiresAt(payload.visit.expiresAt || null);
       setVotesRemaining(payload.visit.votesRemaining);
       setRatings(payload.ratings || {});
       setComments(commentsFromRatings(payload.ratings));
@@ -117,6 +137,7 @@ export default function ScanRatingClient({ businessId }) {
       setScanAllowed(true);
       setCodeRequired(false);
       setVisitId(valid.visitId || null);
+      setVisitExpiresAt(valid.expiresAt || null);
       setVotesRemaining(valid.votesRemaining ?? 0);
 
       fetchScanStatus(businessId)
@@ -128,14 +149,49 @@ export default function ScanRatingClient({ businessId }) {
             clearScanSession();
             setScanAllowed(false);
             setVotesRemaining(0);
+            if (fromPending) {
+              setScanError(
+                "Tu votación pendiente ya no está activa. Escanea el QR o pide un código nuevo.",
+              );
+            }
             return;
           }
           setVisitId(payload.visit.id);
+          setVisitExpiresAt(payload.visit.expiresAt || null);
           setVotesRemaining(payload.visit.votesRemaining);
           updateScanSessionVotes(businessId, payload.visit.votesRemaining);
         })
         .catch(() => {
           // La validación definitiva también ocurre al enviar el voto.
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    if (fromPending) {
+      setCodeRequired(false);
+      setScanAllowed(null);
+      setScanError("");
+      fetchScanStatus(businessId)
+        .then((payload) => {
+          if (!active) return;
+          if (payload.visit && payload.visit.votesRemaining > 0) {
+            applyVisitPayload(payload);
+            return;
+          }
+          setScanAllowed(false);
+          setScanError(
+            "Tu votación pendiente ya no está activa. Escanea el QR o pide un código nuevo.",
+          );
+        })
+        .catch((error) => {
+          if (!active) return;
+          setScanAllowed(false);
+          setScanError(
+            error.message ||
+              "No pudimos abrir tu votación pendiente. Intenta de nuevo.",
+          );
         });
       return () => {
         active = false;
@@ -208,6 +264,7 @@ export default function ScanRatingClient({ businessId }) {
     authReady,
     business,
     businessId,
+    fromPending,
     isLoading,
     pathname,
     router,
@@ -249,9 +306,9 @@ export default function ScanRatingClient({ businessId }) {
   );
 
   const handleFinishVoting = async () => {
-    if (!visitId || finishing) return;
+    if (!visitId || finishing || submittingId) return;
     const confirmed = window.confirm(
-      "¿Terminar esta votación? No podrás puntuar más platos en este local durante las próximas 24 horas.",
+      "La votación se cierra automáticamente a las 24 h. ¿Quieres cerrarla ahora? No podrás puntuar más platos en este local durante las próximas 24 horas.",
     );
     if (!confirmed) return;
 
@@ -393,10 +450,46 @@ export default function ScanRatingClient({ businessId }) {
     }
   };
 
+  const handleSaveComment = async (product) => {
+    const ratingState = ratings[product.id];
+    if (!ratingState?.id || savingCommentId) return;
+    const comment = (comments[product.id] || "").trim().slice(0, 500);
+    if (comment === (ratingState.comment || "")) return;
+
+    setSavingCommentId(product.id);
+    setMessages((current) => ({ ...current, [product.id]: null }));
+    try {
+      const payload = await updateRatingComment(ratingState.id, comment);
+      setRatings((current) => ({ ...current, [product.id]: payload.rating }));
+      setComments((current) => ({
+        ...current,
+        [product.id]: payload.rating.comment || "",
+      }));
+      setMessages((current) => ({
+        ...current,
+        [product.id]: { type: "success", text: "Sugerencia guardada." },
+      }));
+    } catch (error) {
+      setMessages((current) => ({
+        ...current,
+        [product.id]: {
+          type: "error",
+          text:
+            error instanceof TypeError
+              ? "No pudimos conectar con la API. Verifica que esté activa e intenta de nuevo."
+              : error.message || "No se pudo guardar la sugerencia.",
+        },
+      }));
+    } finally {
+      setSavingCommentId("");
+    }
+  };
+
   if (!authReady) {
     return (
       <div className="mx-auto max-w-lg rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
-        Preparando tu sesión…
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent" />
+        <p className="mt-3">Preparando tu sesión…</p>
       </div>
     );
   }
@@ -426,7 +519,8 @@ export default function ScanRatingClient({ businessId }) {
   if (isLoading && !business) {
     return (
       <div className="mx-auto max-w-lg rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
-        Cargando menú del local…
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent" />
+        <p className="mt-3">Cargando menú del local…</p>
       </div>
     );
   }
@@ -494,7 +588,14 @@ export default function ScanRatingClient({ businessId }) {
               className="w-full"
               disabled={validatingCode || !codeInput.trim()}
             >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              {validatingCode ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+              )}
               {validatingCode ? "Validando…" : "Validar código"}
             </Button>
           </form>
@@ -510,9 +611,14 @@ export default function ScanRatingClient({ businessId }) {
   if (scanAllowed === null) {
     return (
       <div className="mx-auto max-w-lg rounded-[24px] bg-soft p-8 text-center text-sm text-muted">
-        {isDeliveryCode
-          ? "Validando código de entrega…"
-          : "Validando escaneo…"}
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent" />
+        <p className="mt-3">
+          {fromPending
+            ? "Abriendo tu votación pendiente…"
+            : isDeliveryCode
+              ? "Validando código de entrega…"
+              : "Validando escaneo…"}
+        </p>
       </div>
     );
   }
@@ -576,7 +682,7 @@ export default function ScanRatingClient({ businessId }) {
               Valora el plato de 1 a 5 estrellas. Puedes volver a valorarlo en
               otro mes y cambiar tu puntuación una vez por mes.
             </p>
-            {votesRemaining > 0 ? (
+            {visitId ? (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -588,14 +694,24 @@ export default function ScanRatingClient({ businessId }) {
                 <button
                   type="button"
                   onClick={handleFinishVoting}
-                  disabled={finishing || !visitId}
+                  disabled={finishing || Boolean(submittingId)}
                   className="inline-flex min-h-10 items-center rounded-full border border-white/25 px-4 text-xs font-semibold text-white/80 transition hover:border-white/60 hover:text-white disabled:cursor-wait disabled:opacity-60"
                 >
-                  {finishing ? "Terminando…" : "Terminar votación"}
+                  {finishing ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      Terminando…
+                    </>
+                  ) : (
+                    "Terminar votación ahora"
+                  )}
                 </button>
                 <span className="text-[11px] leading-4 text-white/60">
-                  Puedes usar tus votos durante las próximas 24 h desde el botón
-                  de votación pendiente.
+                  La votación se cierra automáticamente
+                  {visitExpiresAt
+                    ? ` el ${formatDateTime(visitExpiresAt)}`
+                    : " a las 24 horas"}
+                  . Puedes terminarla ahora si ya no vas a votar más.
                 </span>
               </div>
             ) : null}
@@ -613,8 +729,14 @@ export default function ScanRatingClient({ businessId }) {
           <p className="font-semibold">No quedan votos en este escaneo.</p>
           <p className="mt-1 text-xs leading-5">
             {isDeliveryCode
-              ? "El código de entrega queda como histórico. Para seguir votando, pide un nuevo código al negocio cuando termine la visita de 24 horas."
-              : "El escaneo queda como histórico. Podrás volver a escanear este local cuando termine la visita de 24 horas."}
+              ? "El código de entrega queda como histórico. Para seguir votando, pide un nuevo código al negocio cuando termine la visita."
+              : "El escaneo queda como histórico. Podrás volver a escanear este local cuando termine la visita."}
+            {visitExpiresAt
+              ? ` La votación se cerrará automáticamente el ${formatDateTime(
+                  visitExpiresAt,
+                )}; no necesitas hacer nada.`
+              : " La votación se cerrará automáticamente a las 24 horas; no necesitas hacer nada."}
+            {" "}Si quieres cerrarla ahora, usa “Terminar votación ahora” arriba.
           </p>
           <Link
             href={isDeliveryCode ? "/" : "/escanear"}
@@ -684,6 +806,7 @@ export default function ScanRatingClient({ businessId }) {
             return (
               <article
                 key={product.id}
+                aria-busy={submittingId === product.id}
                 className="rounded-[24px] border border-line/70 bg-white p-4 shadow-sm"
               >
                 <div className="flex items-start gap-3">
@@ -735,7 +858,7 @@ export default function ScanRatingClient({ businessId }) {
                         type="button"
                         onClick={() => handleRate(product, value)}
                         disabled={
-                          submittingId === product.id ||
+                          Boolean(submittingId) ||
                           votesRemaining <= 0 ||
                           (Boolean(ratingState) &&
                             (!canReviseRating || selectedRating === value))
@@ -761,8 +884,19 @@ export default function ScanRatingClient({ businessId }) {
                   </div>
                 </div>
 
-                {(!ratingState || canReviseRating) && votesRemaining > 0 ? (
+                {submittingId === product.id ? (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1 text-[11px] font-semibold text-accent">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Guardando tu voto…
+                  </p>
+                ) : null}
+
+                {ratingState ||
+                ((!ratingState || canReviseRating) && votesRemaining > 0) ? (
                   <div className="mt-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                      Sugerencia (opcional)
+                    </p>
                     <input
                       value={comments[product.id] || ""}
                       onChange={(event) =>
@@ -771,13 +905,44 @@ export default function ScanRatingClient({ businessId }) {
                           [product.id]: event.target.value,
                         }))
                       }
+                      disabled={
+                        submittingId === product.id ||
+                        savingCommentId === product.id
+                      }
                       maxLength={300}
-                      placeholder="Comentario o sugerencia para el negocio (opcional)"
-                      className="min-h-9 w-full rounded-full border border-line bg-soft px-3 text-xs text-ink outline-none focus:border-accent/60"
+                      placeholder="Ej. Más salsa, sin cebolla, excelente atención…"
+                      className="mt-1 min-h-9 w-full rounded-full border border-line bg-soft px-3 text-xs text-ink outline-none focus:border-accent/60 disabled:opacity-60"
                     />
-                    <p className="mt-1 text-[10px] leading-4 text-muted">
-                      Tu comentario es privado y se compartirá con el negocio.
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <p className="text-[10px] leading-4 text-muted">
+                        Es privada y se comparte con el negocio.
+                      </p>
+                      {ratingState?.id ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSaveComment(product)}
+                          disabled={
+                            savingCommentId === product.id ||
+                            (comments[product.id] || "").trim() ===
+                              (ratingState.comment || "")
+                          }
+                          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-beige px-3 text-[10px] font-semibold text-ink transition hover:bg-[#ebe0d4] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {savingCommentId === product.id ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              Guardando…
+                            </>
+                          ) : (
+                            "Guardar sugerencia"
+                          )}
+                        </button>
+                      ) : (
+                        <span className="text-[10px] leading-4 text-muted">
+                          Se guardará junto con tu voto.
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ) : null}
 
