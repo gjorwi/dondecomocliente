@@ -232,11 +232,25 @@ export default function BusinessClient({ businessId }) {
                 ? "Con servicio de delivery"
                 : "Sin servicio de delivery"}
           </Pill>
-          {business.categoryPosition ? (
-            <Pill tone="beige">
-              #{business.categoryPosition} en {business.categoryLabel}
+          {(business.categoryPositions?.length
+            ? business.categoryPositions
+            : business.categoryPosition
+              ? [
+                  {
+                    categoryKey: business.categoryKey,
+                    categoryLabel: business.categoryLabel,
+                    position: business.categoryPosition,
+                  },
+                ]
+              : []
+          ).map((position) => (
+            <Pill
+              key={`${position.categoryKey}-${position.position}`}
+              tone="beige"
+            >
+              #{position.position} en {position.categoryLabel}
             </Pill>
-          ) : null}
+          ))}
           {business.hasDelivery &&
           (typeof business.deliveryShortFee === "number" ||
             typeof business.deliveryLongFee === "number") ? (
