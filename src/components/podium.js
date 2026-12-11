@@ -106,7 +106,6 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
         <div className={`rounded-full bg-white/80 ${PLATE_STYLES[position]}`} />
         <div className="mt-2 h-3 w-24 max-w-full rounded-full bg-white/80" />
         <div className="mt-1.5 h-2.5 w-20 max-w-full rounded-full bg-white/60" />
-        <div className="mt-1.5 h-2.5 w-14 max-w-full rounded-full bg-white/50" />
       </div>
     );
   }
@@ -172,11 +171,6 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
       <span className="mt-1 line-clamp-1 w-full text-[10px] font-semibold leading-tight text-ink sm:text-xs">
         {data.businessName}
       </span>
-      {data.zone ? (
-        <span className="mt-0.5 line-clamp-1 w-full text-[9px] leading-tight text-muted sm:text-[10px]">
-          {data.zone}
-        </span>
-      ) : null}
       {data.ratingsCount > 0 ? (
         <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-ink sm:text-xs">
           <Star
