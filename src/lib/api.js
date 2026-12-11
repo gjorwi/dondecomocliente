@@ -63,8 +63,8 @@ export async function submitRating(productId, score, visitId, comment = "") {
   });
 }
 
-export async function updateRatingComment(ratingId, comment) {
-  return apiFetch(`/ratings/${encodeURIComponent(ratingId)}/comment`, {
+export async function updateRatingComment(productId, comment) {
+  return apiFetch(`/ratings/${encodeURIComponent(productId)}/comment`, {
     method: "PATCH",
     body: JSON.stringify({ comment }),
   });

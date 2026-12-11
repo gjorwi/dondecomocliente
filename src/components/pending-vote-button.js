@@ -194,6 +194,9 @@ export function PendingVoteButton() {
           )}
         </button>
       ) : null}
+      <p className="max-w-[220px] rounded-xl bg-white px-2.5 py-1 text-right text-[10px] leading-4 text-muted shadow-sm ring-1 ring-line">
+        Se cierra sola en 24 h; no es obligatorio terminarla.
+      </p>
       {message ? (
         <p className="mt-1 rounded-xl bg-white px-3 py-2 text-[11px] leading-4 text-accent shadow-sm">
           {message}

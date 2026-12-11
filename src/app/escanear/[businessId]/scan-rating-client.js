@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
@@ -109,6 +109,7 @@ export default function ScanRatingClient({ businessId }) {
   const [finishError, setFinishError] = useState("");
   const [visitExpiresAt, setVisitExpiresAt] = useState(null);
   const [savingCommentId, setSavingCommentId] = useState("");
+  const savingCommentRef = useRef(false);
 
   const applyVisitPayload = useCallback(
     (payload) => {
@@ -452,14 +453,15 @@ export default function ScanRatingClient({ businessId }) {
 
   const handleSaveComment = async (product) => {
     const ratingState = ratings[product.id];
-    if (!ratingState?.id || savingCommentId) return;
+    if (!ratingState || savingCommentRef.current) return;
     const comment = (comments[product.id] || "").trim().slice(0, 500);
     if (comment === (ratingState.comment || "")) return;
 
+    savingCommentRef.current = true;
     setSavingCommentId(product.id);
     setMessages((current) => ({ ...current, [product.id]: null }));
     try {
-      const payload = await updateRatingComment(ratingState.id, comment);
+      const payload = await updateRatingComment(product.id, comment);
       setRatings((current) => ({ ...current, [product.id]: payload.rating }));
       setComments((current) => ({
         ...current,
@@ -481,6 +483,7 @@ export default function ScanRatingClient({ businessId }) {
         },
       }));
     } finally {
+      savingCommentRef.current = false;
       setSavingCommentId("");
     }
   };
@@ -891,8 +894,7 @@ export default function ScanRatingClient({ businessId }) {
                   </p>
                 ) : null}
 
-                {ratingState ||
-                ((!ratingState || canReviseRating) && votesRemaining > 0) ? (
+                {ratingState || votesRemaining > 0 ? (
                   <div className="mt-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
                       Sugerencia (opcional)
@@ -905,11 +907,18 @@ export default function ScanRatingClient({ businessId }) {
                           [product.id]: event.target.value,
                         }))
                       }
+                      onBlur={() => handleSaveComment(product)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          handleSaveComment(product);
+                        }
+                      }}
                       disabled={
                         submittingId === product.id ||
                         savingCommentId === product.id
                       }
-                      maxLength={300}
+                      maxLength={500}
                       placeholder="Ej. Más salsa, sin cebolla, excelente atención…"
                       className="mt-1 min-h-9 w-full rounded-full border border-line bg-soft px-3 text-xs text-ink outline-none focus:border-accent/60 disabled:opacity-60"
                     />
@@ -917,7 +926,7 @@ export default function ScanRatingClient({ businessId }) {
                       <p className="text-[10px] leading-4 text-muted">
                         Es privada y se comparte con el negocio.
                       </p>
-                      {ratingState?.id ? (
+                      {ratingState ? (
                         <button
                           type="button"
                           onClick={() => handleSaveComment(product)}
