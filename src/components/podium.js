@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { formatScore, getAdjustedProductScore } from "@/lib/scoring";
+import { CategoryIcon } from "@/components/category-icon";
 
 const POSITIONS = [1, 2, 3];
 
@@ -97,7 +98,7 @@ function entryData(entry) {
   };
 }
 
-function PodiumEntry({ entry, position, categoryImage, loading }) {
+function PodiumEntry({ entry, position, loading }) {
   const data = entryData(entry);
 
   if (loading) {
@@ -139,13 +140,9 @@ function PodiumEntry({ entry, position, categoryImage, loading }) {
         <span
           className={`relative flex items-center justify-center overflow-hidden rounded-full bg-white shadow-sm ring-1 ring-line/70 ${PLATE_STYLES[position]}`}
         >
-          {data.product.cardImageUrl || data.product.image || categoryImage ? (
+          {data.product.cardImageUrl || data.product.image ? (
             <Image
-              src={
-                data.product.cardImageUrl ||
-                data.product.image ||
-                categoryImage
-              }
+              src={data.product.cardImageUrl || data.product.image}
               alt=""
               fill
               unoptimized
@@ -253,7 +250,6 @@ export function TopThreePodium({
   entries = [],
   loading = false,
   categoryLabel = "",
-  categoryImage,
   podiumSource = "live",
   podiumPeriod = null,
   navigationEnabled = false,
@@ -369,7 +365,6 @@ export function TopThreePodium({
                   <PodiumEntry
                     entry={entry}
                     position={position}
-                    categoryImage={categoryImage}
                     loading={loading}
                   />
                   <div
@@ -457,15 +452,7 @@ export function CategoryChips({
               aria-current={active ? "true" : undefined}
               className={className}
             >
-              {category.image ? (
-                <Image
-                  src={category.image}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="mr-1.5 h-5 w-5 shrink-0 rounded-md object-cover"
-                />
-              ) : null}
+              <CategoryIcon category={category} size="xs" className="mr-1.5" />
               {category.label}
             </Link>
           );
@@ -479,15 +466,7 @@ export function CategoryChips({
             aria-pressed={active}
             className={className}
           >
-            {category.image ? (
-              <Image
-                src={category.image}
-                alt=""
-                width={20}
-                height={20}
-                className="mr-1.5 h-5 w-5 shrink-0 rounded-md object-cover"
-              />
-            ) : null}
+            <CategoryIcon category={category} size="xs" className="mr-1.5" />
             {category.label}
           </button>
         );

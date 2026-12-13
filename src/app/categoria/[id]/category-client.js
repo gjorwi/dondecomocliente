@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Info } from "lucide-react";
 import { BackLink, EmptyState, Pill } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
 import {
   CategoryChips,
   CategoryChipsSkeleton,
@@ -30,7 +30,6 @@ export default function CategoryClient({ categoryId }) {
     .map((item) => ({
       id: item.id,
       label: item.label,
-      image: item.image,
     }));
   const defaultPodiumKey = podiums?.previous?.available
     ? "previous"
@@ -79,13 +78,9 @@ export default function CategoryClient({ categoryId }) {
               Los platos mejor puntuados y el establecimiento que los prepara.
             </p>
           </div>
-          <Image
-            src={category.image}
-            alt=""
-            width={80}
-            height={80}
-            className="hidden h-20 w-20 shrink-0 rounded-[24px] object-cover sm:block"
-          />
+          <div className="hidden sm:block">
+            <CategoryIcon category={category} size="lg" />
+          </div>
         </div>
       </section>
 
@@ -106,14 +101,12 @@ export default function CategoryClient({ categoryId }) {
           <TopThreePodium
             loading
             categoryLabel={category.label}
-            categoryImage={category.image}
           />
         ) : podiums ? (
           <>
             <TopThreePodium
               entries={selectedPodium.ranking}
               categoryLabel={category.label}
-              categoryImage={category.image}
               podiumSource={selectedPodium.source}
               podiumPeriod={selectedPodium.period}
               navigationEnabled={canNavigatePodiums}
@@ -138,7 +131,6 @@ export default function CategoryClient({ categoryId }) {
           <TopThreePodium
             entries={ranking}
             categoryLabel={category.label}
-            categoryImage={category.image}
             podiumSource={podiumSource}
             podiumPeriod={podiumPeriod}
           />

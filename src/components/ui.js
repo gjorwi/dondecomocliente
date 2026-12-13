@@ -14,6 +14,7 @@ import {
   hasSizePrices,
 } from "@/lib/price";
 import { ShareButton } from "@/components/share-button";
+import { CategoryIcon } from "@/components/category-icon";
 import { trackBusinessEvent } from "@/lib/api";
 
 const pillTones = {
@@ -179,13 +180,7 @@ export function CategoryCard({ category }) {
       className="group flex h-[216px] flex-col rounded-[24px] border border-line/70 bg-white/65 p-4 shadow-sm backdrop-blur-[2px] transition hover:-translate-y-0.5 hover:border-accent/40 hover:bg-white/80 hover:shadow-md"
     >
       <div className="flex items-center gap-2.5">
-        <Image
-          src={category.image}
-          alt=""
-          width={44}
-          height={44}
-          className="h-11 w-11 shrink-0 rounded-2xl object-cover"
-        />
+        <CategoryIcon category={category} size="md" />
         <h3 className="min-w-0 text-[15px] font-semibold leading-5 text-ink">
           {category.label}
         </h3>

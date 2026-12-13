@@ -86,7 +86,6 @@ export default function ExploreClient({ initialPromotions = null }) {
         .map((category) => ({
           id: category.id,
           label: category.label,
-          image: category.image,
         })),
     [categories],
   );
@@ -149,7 +148,6 @@ export default function ExploreClient({ initialPromotions = null }) {
     (category) => category.id === activeCategoryId,
   );
   const activeCategoryLabel = activeCategory?.label || "";
-  const activeCategoryImage = activeCategory?.image;
   const defaultPodiumKey = podiums?.previous?.available
     ? "previous"
     : "current";
@@ -262,14 +260,12 @@ export default function ExploreClient({ initialPromotions = null }) {
               <TopThreePodium
                 loading
                 categoryLabel={activeCategoryLabel}
-                categoryImage={activeCategoryImage}
               />
             ) : (
               <>
                 <TopThreePodium
                   entries={selectedPodium.ranking}
                   categoryLabel={activeCategoryLabel}
-                  categoryImage={activeCategoryImage}
                   podiumSource={selectedPodium.source}
                   podiumPeriod={selectedPodium.period}
                   navigationEnabled={canNavigatePodiums}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Camera, Check, LocateFixed, X } from "lucide-react";
 import { BackLink, Button } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
 import { LocationPicker } from "@/components/location-picker";
 import { submitBusinessRequest } from "@/lib/api";
 import { compressCoverImage } from "@/lib/image";
@@ -12,6 +13,12 @@ import { reverseGeocode } from "@/lib/geo";
 import { useCategories } from "@/lib/hooks";
 
 const OTHER_CATEGORY = "otro";
+const REGISTRATION_EXCLUDED_CATEGORIES = new Set([
+  "bebidas",
+  "postres",
+  "cafeteria",
+  "ensaladas",
+]);
 
 const emptyForm = {
   businessName: "",
@@ -95,15 +102,7 @@ function CategoryPicker({ categories, selected, loading, onToggle }) {
               }`}
             >
               {active ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
-              {category.image ? (
-                <Image
-                  src={category.image}
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="h-4 w-4 shrink-0 rounded"
-                />
-              ) : null}
+              <CategoryIcon category={category} size="xs" />
               {category.label}
             </button>
           );
@@ -135,6 +134,9 @@ function CategoryPicker({ categories, selected, loading, onToggle }) {
 
 export default function BusinessRequestClient() {
   const { categories, isLoading: categoriesLoading } = useCategories();
+  const selectableCategories = categories.filter(
+    (category) => !REGISTRATION_EXCLUDED_CATEGORIES.has(category.id),
+  );
   const [form, setForm] = useState(emptyForm);
   const [coverImage, setCoverImage] = useState("");
   const [coverError, setCoverError] = useState("");
@@ -356,7 +358,7 @@ export default function BusinessRequestClient() {
           </Field>
 
           <CategoryPicker
-            categories={categories}
+            categories={selectableCategories}
             selected={form.categoryKeys}
             loading={categoriesLoading}
             onToggle={toggleCategory}

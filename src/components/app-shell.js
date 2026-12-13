@@ -164,13 +164,15 @@ export function AppShell({ children }) {
         <div className="mx-auto grid w-full max-w-6xl gap-8 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>
             <Link href="/" aria-label="comidasTop, ir al inicio" className="flex items-center gap-2">
-              <Image
-                src="/logoclaro.png"
-                alt=""
-                width={40}
-                height={40}
-                className="h-11 w-11 object-contain"
-              />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm ring-2 ring-white/20">
+                <Image
+                  src="/logoclaro.png"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-contain"
+                />
+              </span>
               <span className="font-display text-[22px] leading-none tracking-[-0.05em]">
                 <span className="text-white">comidas</span>
                 <span className="text-accent">Top</span>
