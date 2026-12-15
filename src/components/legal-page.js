@@ -1,7 +1,7 @@
 import { BackLink } from "@/components/ui";
 
 export const CONTACT_EMAIL = "contacto@comidastop.app";
-export const LEGAL_UPDATED = "noviembre de 2026";
+export const LEGAL_UPDATED = "diciembre de 2026";
 
 export function LegalPage({ title, sections }) {
   return (

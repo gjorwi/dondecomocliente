@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { BadgeCheck, Heart, Star } from "lucide-react";
 import { BackLink, Pill } from "@/components/ui";
 import { GoogleLoginButton } from "@/components/google-login-button";
@@ -53,7 +54,18 @@ export default function LoginClient() {
 
       <section className="mt-4 rounded-[28px] bg-white p-5 shadow-sm sm:p-6">
         <GoogleLoginButton next={next} />
-        <p className="mt-4 text-center text-[11px] leading-5 text-muted">
+        <p className="mt-3 text-center text-[11px] leading-5 text-muted">
+          Al continuar aceptas nuestros{" "}
+          <Link href="/terminos" className="font-semibold text-accent hover:underline">
+            Términos y Condiciones
+          </Link>{" "}
+          y la{" "}
+          <Link href="/privacidad" className="font-semibold text-accent hover:underline">
+            Política de Privacidad
+          </Link>
+          .
+        </p>
+        <p className="mt-2 text-center text-[11px] leading-5 text-muted">
           Solo usaremos tu nombre, correo y foto de perfil para identificar tu
           cuenta. No publicamos nada en tu nombre.
         </p>
