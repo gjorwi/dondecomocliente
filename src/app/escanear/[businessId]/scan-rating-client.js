@@ -376,6 +376,17 @@ export default function ScanRatingClient({ businessId }) {
     ) {
       return;
     }
+    const comment = (comments[product.id] || "").trim();
+    if (value <= 2 && !comment) {
+      setMessages((current) => ({
+        ...current,
+        [product.id]: {
+          type: "error",
+          text: "Para puntuar con 1 o 2 estrellas debes escribir una sugerencia explicando qué se debe corregir.",
+        },
+      }));
+      return;
+    }
 
     setSubmittingId(product.id);
     setMessages((current) => ({ ...current, [product.id]: null }));
@@ -385,7 +396,7 @@ export default function ScanRatingClient({ businessId }) {
         product.id,
         value,
         visitId,
-        comments[product.id] || "",
+        comment,
       );
       const remaining =
         typeof payload.visit?.votesRemaining === "number"
@@ -905,7 +916,7 @@ export default function ScanRatingClient({ businessId }) {
                 {ratingState || votesRemaining > 0 ? (
                   <div className="mt-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                      Sugerencia (opcional)
+                      Sugerencia (obligatoria con 1 o 2 estrellas)
                     </p>
                     <input
                       value={comments[product.id] || ""}
@@ -932,7 +943,8 @@ export default function ScanRatingClient({ businessId }) {
                     />
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <p className="text-[10px] leading-4 text-muted">
-                        Es privada y se comparte con el negocio.
+                        Es privada y se comparte con el negocio. Si puntúas con
+                        1 o 2 estrellas, indica qué se debe corregir.
                       </p>
                       {ratingState ? (
                         <button

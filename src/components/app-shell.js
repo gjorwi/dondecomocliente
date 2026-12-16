@@ -8,6 +8,7 @@ import {
   Gift,
   Heart,
   Home,
+  LifeBuoy,
   MapPin,
   ScanLine,
   Search,
@@ -22,12 +23,15 @@ const navigation = [
   { href: "/buscar", label: "Buscar", icon: Search },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/cupones", label: "Cupones", icon: Gift },
+  { href: "/soporte", label: "Soporte", icon: LifeBuoy },
   { href: "/perfil", label: "Perfil", icon: UserRound },
 ];
 
 // La barra inferior mantiene cuatro pestañas alrededor del botón de escaneo.
-// Cupones queda accesible desde el header, el inicio, el perfil y el footer.
-const mobileNavigation = navigation.filter(({ href }) => href !== "/cupones");
+// Cupones y Soporte quedan accesibles desde el header, el inicio, el perfil y el footer.
+const mobileNavigation = navigation.filter(
+  ({ href }) => href !== "/cupones" && href !== "/soporte",
+);
 
 function isActive(pathname, href) {
   if (href === "/") return pathname === "/";
@@ -210,6 +214,7 @@ export function AppShell({ children }) {
               <Link href="/solicitud-negocio" className="font-semibold text-mustard transition hover:text-white">
                 Registra tu negocio
               </Link>
+              <Link href="/soporte" className="text-white/80 transition hover:text-white">Soporte</Link>
               <Link href="/terminos" className="text-white/80 transition hover:text-white">Términos y Condiciones</Link>
               <Link href="/privacidad" className="text-white/80 transition hover:text-white">Política de Privacidad</Link>
             </div>
