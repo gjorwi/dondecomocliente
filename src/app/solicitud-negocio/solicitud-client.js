@@ -24,6 +24,7 @@ const emptyForm = {
   businessName: "",
   categoryKeys: [],
   categoryOther: "",
+  ownerCedula: "",
   hasPhysicalLocation: null,
   hasDelivery: null,
   municipality: "",
@@ -217,6 +218,9 @@ export default function BusinessRequestClient() {
     if (!form.categoryKeys.length) {
       return "Selecciona al menos una categoría que maneje el local.";
     }
+    if (form.ownerCedula.replace(/[^0-9a-zA-Z]/g, "").length < 5) {
+      return "Escribe una cédula válida del responsable.";
+    }
     if (
       form.categoryKeys.includes(OTHER_CATEGORY) &&
       form.categoryOther.trim().length < 2
@@ -268,6 +272,7 @@ export default function BusinessRequestClient() {
         categoryOther: form.categoryKeys.includes(OTHER_CATEGORY)
           ? form.categoryOther.trim()
           : "",
+        cedula: form.ownerCedula.trim(),
         hasPhysicalLocation: form.hasPhysicalLocation,
         hasDelivery: form.hasPhysicalLocation ? form.hasDelivery : true,
         municipality: form.municipality.trim(),
@@ -613,6 +618,19 @@ export default function BusinessRequestClient() {
               required
               value={form.ownerName}
               onChange={(event) => set("ownerName", event.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field
+            label="Cédula del responsable"
+            required
+            helper="Se usa para verificar solicitudes de recuperación de contraseña."
+          >
+            <input
+              required
+              value={form.ownerCedula}
+              onChange={(event) => set("ownerCedula", event.target.value)}
+              placeholder="Ej. V12345678"
               className={inputClass}
             />
           </Field>

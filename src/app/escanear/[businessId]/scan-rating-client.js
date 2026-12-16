@@ -87,8 +87,11 @@ export default function ScanRatingClient({ businessId }) {
     .trim()
     .toUpperCase();
   const fromPending = searchParams.get("pendiente") === "1";
-  const validationMode =
-    business?.validationMode === "delivery_code" ? "delivery_code" : "gps";
+  const supportsGps = business ? business.hasPhysicalLocation !== false : false;
+  const supportsDeliveryCode = business
+    ? business.hasDelivery === true || business.validationMode === "delivery_code"
+    : false;
+  const usesDeliveryCode = Boolean(urlCode) || (!supportsGps && supportsDeliveryCode);
   const nextPath = searchParams.toString()
     ? `${pathname}?${searchParams.toString()}`
     : pathname;
@@ -98,6 +101,7 @@ export default function ScanRatingClient({ businessId }) {
   const [codeInput, setCodeInput] = useState(urlCode);
   const [validatingCode, setValidatingCode] = useState(false);
   const [visitId, setVisitId] = useState(null);
+  const [visitMethod, setVisitMethod] = useState("");
   const [votesRemaining, setVotesRemaining] = useState(0);
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("todas");
@@ -115,6 +119,7 @@ export default function ScanRatingClient({ businessId }) {
     (payload) => {
       saveScanSession(businessId, payload.visit);
       setVisitId(payload.visit.id);
+      setVisitMethod(payload.visit.validationMethod || "");
       setVisitExpiresAt(payload.visit.expiresAt || null);
       setVotesRemaining(payload.visit.votesRemaining);
       setRatings(payload.ratings || {});
@@ -158,6 +163,7 @@ export default function ScanRatingClient({ businessId }) {
             return;
           }
           setVisitId(payload.visit.id);
+          setVisitMethod(payload.visit.validationMethod || "");
           setVisitExpiresAt(payload.visit.expiresAt || null);
           setVotesRemaining(payload.visit.votesRemaining);
           updateScanSessionVotes(businessId, payload.visit.votesRemaining);
@@ -199,7 +205,7 @@ export default function ScanRatingClient({ businessId }) {
       };
     }
 
-    if (validationMode === "delivery_code") {
+    if (usesDeliveryCode) {
       if (!urlCode) {
         setScanError("");
         setRatings({});
@@ -269,9 +275,11 @@ export default function ScanRatingClient({ businessId }) {
     isLoading,
     pathname,
     router,
+    supportsDeliveryCode,
+    supportsGps,
     urlCode,
+    usesDeliveryCode,
     userId,
-    validationMode,
   ]);
 
   const categoryNames = useMemo(
@@ -542,7 +550,7 @@ export default function ScanRatingClient({ businessId }) {
     );
   }
 
-  const isDeliveryCode = business.validationMode === "delivery_code";
+  const isCodeVisit = visitMethod ? visitMethod === "delivery_code" : !supportsGps;
 
   if (codeRequired) {
     return (
@@ -554,8 +562,8 @@ export default function ScanRatingClient({ businessId }) {
             Valida tu entrega en {business.name}
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Este negocio no tiene local físico. Pide por WhatsApp tu código de
-            entrega y escríbelo aquí para habilitar tus votos.
+            Ingresa el código de entrega que te envió el negocio para validar tu
+            visita y habilitar tus votos.
           </p>
           <form onSubmit={handleCodeSubmit} className="mt-4 space-y-3">
             <label className="block text-sm font-semibold text-ink">
@@ -618,7 +626,7 @@ export default function ScanRatingClient({ businessId }) {
         <p className="mt-3">
           {fromPending
             ? "Abriendo tu votación pendiente…"
-            : isDeliveryCode
+            : usesDeliveryCode
               ? "Validando código de entrega…"
               : "Validando escaneo…"}
         </p>
@@ -647,12 +655,12 @@ export default function ScanRatingClient({ businessId }) {
           }
           description={
             scanError ||
-            (isDeliveryCode
+            (isCodeVisit
               ? "El código anterior ya fue usado o venció. Pide uno nuevo al negocio."
               : "El escaneo anterior ya fue usado o venció. Vuelve a escanear el código QR del local para seguir puntuando.")
           }
-          action={isDeliveryCode ? "Volver al inicio" : "Abrir escáner"}
-          href={isDeliveryCode ? "/" : "/escanear"}
+          action={isCodeVisit ? "Volver al inicio" : "Abrir escáner"}
+          href={isCodeVisit ? "/" : "/escanear"}
         />
       </div>
     );
@@ -670,7 +678,7 @@ export default function ScanRatingClient({ businessId }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone="open">
-                {isDeliveryCode ? "Código verificado" : "Escaneo verificado"}
+                {isCodeVisit ? "Código verificado" : "Escaneo verificado"}
               </Pill>
               <Pill tone={votesRemaining > 0 ? "amber" : "dark"}>
                 {votesRemaining > 0
@@ -731,7 +739,7 @@ export default function ScanRatingClient({ businessId }) {
         <div className="mt-4 rounded-[24px] bg-amber-tint p-4 text-sm leading-6 text-[#6a4700]">
           <p className="font-semibold">No quedan votos en este escaneo.</p>
           <p className="mt-1 text-xs leading-5">
-            {isDeliveryCode
+            {isCodeVisit
               ? "El código de entrega queda como histórico. Para seguir votando, pide un nuevo código al negocio cuando termine la visita."
               : "El escaneo queda como histórico. Podrás volver a escanear este local cuando termine la visita."}
             {visitExpiresAt
@@ -742,10 +750,10 @@ export default function ScanRatingClient({ businessId }) {
             {" "}Si quieres cerrarla ahora, usa “Terminar votación ahora” arriba.
           </p>
           <Link
-            href={isDeliveryCode ? "/" : "/escanear"}
+            href={isCodeVisit ? "/" : "/escanear"}
             className="mt-3 inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-[#b33a0d]"
           >
-            {isDeliveryCode ? "Volver al inicio" : "Escanear de nuevo"}
+            {isCodeVisit ? "Volver al inicio" : "Escanear de nuevo"}
           </Link>
         </div>
       ) : null}

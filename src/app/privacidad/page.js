@@ -25,7 +25,7 @@ const sections = [
     paragraphs: [
       "Visitantes: dirección IP, identificador técnico del dispositivo, preferencias y favoritos guardados en el navegador, y ubicación solo si la autorizas. Los favoritos se guardan en tu dispositivo y puedes borrarlos desde el navegador.",
       "Clientes: nombre, correo electrónico y foto de perfil recibidos del proveedor de inicio de sesión; favoritos; puntuaciones y sugerencias; puntos y logros; visitas, identificador del dispositivo y ubicación usada para validar la visita; cupones adquiridos y su estado; fechas de creación y último acceso.",
-      "Negocios: nombre del responsable, correo, teléfono y número de contacto; datos del negocio como nombre, categorías, descripción, horarios, dirección, municipio, parroquia, sector, ubicación, delivery, precios y fotografías; fecha y versión de aceptación de los términos; datos de acceso y actividad del panel.",
+      "Negocios: nombre del responsable, cédula, correo, teléfono y número de contacto; datos del negocio como nombre, categorías, descripción, horarios, dirección, municipio, parroquia, sector, ubicación, delivery, precios y fotografías; fecha y versión de aceptación de los términos; datos de acceso y actividad del panel.",
       "Administradores: nombre, correo, credenciales de acceso y registros de las acciones necesarias para operar la plataforma.",
     ],
   },
@@ -33,7 +33,7 @@ const sections = [
     title: "4. Para qué usamos los datos",
     paragraphs: [
       "Crear y administrar cuentas; revisar y aprobar solicitudes de negocios; publicar fichas y menús; permitir favoritos, puntuaciones, sugerencias, rankings, puntos, logros y cupones; validar visitas y prevenir fraudes.",
-      "Atender consultas, reclamos y solicitudes de soporte; enviar comunicaciones relacionadas con la cuenta o cambios importantes; generar estadísticas internas, mejorar la plataforma y proteger la seguridad del servicio.",
+      "Atender consultas, reclamos y solicitudes de soporte; verificar solicitudes de recuperación de contraseña; enviar comunicaciones relacionadas con la cuenta, la verificación del negocio o cambios importantes; generar estadísticas internas, mejorar la plataforma y proteger la seguridad del servicio.",
       "Cumplir obligaciones legales y atender requerimientos de autoridades competentes.",
     ],
   },

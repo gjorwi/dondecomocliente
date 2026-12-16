@@ -131,8 +131,8 @@ export default function ScanClient() {
               ¿Tienes un código de entrega?
             </h2>
             <p className="mt-0.5 text-xs leading-5 text-muted">
-              Si el negocio no tiene local físico, pídele por WhatsApp tu código
-              y escríbelo aquí.
+              Si el negocio te envió un código de entrega, escríbelo aquí para
+              validar tu visita.
             </p>
           </div>
         </div>
@@ -210,7 +210,7 @@ export default function ScanClient() {
         <p className="font-semibold">¿Dónde está el QR?</p>
         <p className="mt-1">
           Pídelo en el local o búscalo en la mesa. Si el negocio es solo
-          delivery, usa el código de entrega de arriba.
+          delivery, pídele su código de entrega y úsalo arriba.
         </p>
       </div>
     </div>
