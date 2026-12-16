@@ -27,6 +27,7 @@ import { ShareButton } from "@/components/share-button";
 import { trackBusinessEvent } from "@/lib/api";
 import { formatScore } from "@/lib/scoring";
 import { useBusiness } from "@/lib/hooks";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import { useClientAuth } from "@/components/auth-provider";
 import { useSaved } from "@/components/saved-provider";
 
@@ -456,6 +457,18 @@ export default function BusinessClient({ businessId }) {
             : "No ofrece servicio de delivery."}
         </p>
         {business.hasDelivery ? <DeliveryRates business={business} /> : null}
+        {business.paymentMethods?.length ? (
+          <div className="mt-3 rounded-2xl bg-soft p-3">
+            <p className="text-xs font-semibold text-ink">Tipos de pago</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {business.paymentMethods.map((method) => (
+                <Pill key={method} tone="beige">
+                  {paymentMethodLabel(method)}
+                </Pill>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <p className="mt-1 text-xs text-muted">{business.phone}</p>
       </div>
 
