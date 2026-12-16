@@ -1,13 +1,6 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Gift,
-  LifeBuoy,
-  Mail,
-  QrCode,
-  Star,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, Gift, QrCode, Star, UserRound } from "lucide-react";
+import { SupportForm } from "./support-form";
 
 export const metadata = {
   title: "Soporte · comidasTop",
@@ -64,12 +57,12 @@ const faqs = [
   {
     question: "¿Cómo reporto un negocio con datos incorrectos?",
     answer:
-      "Escríbenos a soporte@comidastop.app indicando el nombre del negocio y el dato que deseas reportar. Revisaremos la información con el establecimiento.",
+      "Envíanos un mensaje desde el formulario de esta página indicando el nombre del negocio y el dato que deseas reportar. Revisaremos la información con el establecimiento.",
   },
   {
     question: "¿Cómo elimino mi cuenta o mis datos?",
     answer:
-      "Escríbenos a soporte@comidastop.app desde el correo asociado a tu cuenta y solicita la eliminación. También puedes consultar la Política de Privacidad para conocer tus derechos.",
+      "Envíanos un mensaje desde el formulario de esta página indicando que deseas eliminar tu cuenta. También puedes consultar la Política de Privacidad para conocer tus derechos.",
   },
 ];
 
@@ -87,29 +80,7 @@ export default function SupportPage() {
         Revisa las respuestas frecuentes o contáctanos.
       </p>
 
-      <section className="mt-5 flex flex-col gap-4 rounded-[28px] bg-accent p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-            <LifeBuoy className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="font-display text-2xl tracking-[-0.03em]">
-              Contacto de soporte
-            </h2>
-            <p className="mt-1 max-w-md text-sm leading-6 text-white/80">
-              Escríbenos con el correo de tu cuenta y una descripción clara del
-              problema. Te responderemos por correo.
-            </p>
-          </div>
-        </div>
-        <a
-          href="mailto:soporte@comidastop.app?subject=Ayuda%20con%20mi%20cuenta%20en%20comidasTop"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-accent transition hover:bg-cream"
-        >
-          <Mail className="h-4 w-4" aria-hidden="true" />
-          soporte@comidastop.app
-        </a>
-      </section>
+      <SupportForm />
 
       <section className="mt-6">
         <h2 className="font-display text-2xl tracking-[-0.03em] text-ink">
